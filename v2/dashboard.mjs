@@ -23,7 +23,7 @@ async function loadAccounts(){const rows=await api("/admin/accounts");table($("a
  toggle.onclick=run(async()=>{await api('/admin/accounts/status',{id:rows[i].id,disabled:!rows[i].disabled});await loadAccounts()})
  $('accountList').rows[i+1].insertCell().append(toggle)
 }
-b.textContent="Revoke";b.onclick=run(async()=>{if(!confirm("Revoke account?"))return;await api("/admin/accounts/revoke",{id:rows[i].id});await loadAccounts()});$("accountList").rows[i+1].insertCell().append(b)}}
+b.textContent="Revoke";b.onclick=run(async()=>{if(!confirm("Revoke account?"))return;await api("/admin/accounts/revoke",{id:rows[i].id});await loadAccounts()});$("accountList").rows[i+1].insertCell().append(b)}translateForms()}
 $("accountForm").onsubmit=run(async e=>{const b=form(e);b.tournament_id=$("tournament").value;await api("/admin/accounts",b);e.target.reset();await loadAccounts()});
 $("logout").onclick=run(async()=>{try{await api("/admin/logout",{})}finally{location.reload();token="";teams=[];players=[];$("app").hidden=true;$("login").hidden=false;$("teams").replaceChildren();$("players").replaceChildren()}});
 $("tournament").onchange=run(refresh);$("create").onsubmit=run(async e=>{await api("/admin/tournaments",form(e));await refresh()});
@@ -47,11 +47,27 @@ const demoMode=new URLSearchParams(location.search).has('demo')
 const desk=$('desk'),nav=$('tabs'),sections=Array.from($('app').querySelectorAll('section'))
 let current=0,ops={},selected=0,ms=false,filter='',matchIndex=0
 const words={
+ 'Team name':'Nama pasukan','Manager':'Pengurus','Player name':'Nama pemain','Jersey':'Jersi','Position':'Posisi','Tournament name':'Nama kejohanan','Age category':'Kategori umur','Username':'Nama pengguna','Password (14+ characters)':'Kata laluan (14 aksara atau lebih)','Create account for selected tournament':'Cipta akaun kejohanan terpilih','Create':'Cipta','Register':'Daftar','Edit':'Sunting','Delete':'Padam','Import':'Import','CSV template':'Templat CSV','CSV export':'Eksport CSV','Excel template':'Templat Excel','Excel export':'Eksport Excel','Activate / Renew':'Aktifkan / Perbaharui','Suspend':'Gantung','Resume':'Sambung','Activate':'Aktifkan','Revoke':'Batalkan','Licence expiry':'Tamat lesen','approved':'Diluluskan','rejected':'Ditolak','name':'Nama','jersey':'Jersi','position':'Posisi','manager':'Pengurus','role':'Peranan','username':'Nama pengguna','tournament_id':'ID kejohanan','first':'Separuh masa pertama','half':'Rehat','second':'Separuh masa kedua','submitted':'Dihantar','cancelled':'Dibatalkan','postponed':'Ditangguhkan','lineup':'Barisan pemain','assist':'Bantuan gol','goal':'Gol','yellow':'Kad kuning','red':'Kad merah','fee':'Yuran','expense':'Perbelanjaan','income':'Pendapatan','sponsorship':'Tajaan','draft':'Draf','open':'Dibuka','closed':'Ditutup','live':'Langsung','archived':'Diarkibkan','league':'Liga','groups':'Kumpulan','knockout':'Kalah mati','group_knockout':'Kumpulan dan kalah mati','super_admin':'Pentadbir utama','team_manager':'Pengurus pasukan','organizer':'Penganjur','referee':'Pengadil','None':'Tiada','Date':'Tarikh','Action':'Tindakan','State':'Keadaan','Expiry':'Tamat','Type':'Jenis','Amount':'Jumlah','Snapshot operations':'Sandarkan operasi',
  'Name':'Nama','Category':'Kategori','Registration deadline':'Tarikh tutup pendaftaran','Venue':'Lokasi','Announcement':'Pengumuman','Rules':'Peraturan','Fee (sen)':'Yuran (sen)','Publish team names, results, jersey rankings and branding':'Terbitkan nama pasukan, keputusan, ranking jersi dan penjenamaan','Save':'Simpan','Groups':'Kumpulan','pitches':'Padang','Minutes':'Minit','Rest (min)':'Rehat (min)','win':'Menang','draw':'Seri','tie':'Pemecah seri','Kickoff':'Mula','Third place':'Tempat ketiga','Random draw':'Cabutan rawak','Seed numbers':'Nombor pilihan','Generate':'Jana','Print / PDF':'Cetak / PDF','Match':'Perlawanan','Refresh':'Muat semula','Home':'Tuan rumah','Away':'Pelawat','Move':'Ubah jadual','Reschedule':'Jadual semula','Referee':'Pengadil','Assign':'Tugaskan','Update score':'Kemas kini skor','Record event':'Catat peristiwa','Print match sheet':'Cetak senarai perlawanan','Team sheet':'Senarai pasukan','Filter by name, number or team':'Tapis nama, nombor atau pasukan','Print team sheets':'Cetak senarai pasukan','eligible':'Layak','present':'Hadir','suspended':'Digantung','Download PNG':'Muat turun PNG','Income':'Pendapatan','Expenses':'Perbelanjaan','Net':'Bersih','Description':'Butiran','Amount (sen)':'Jumlah (sen)','Record':'Rekod','Print':'Cetak','Award':'Anugerah','Recipient':'Penerima','Add certificate':'Tambah sijil','Print / Save PDF':'Cetak / Simpan PDF','All participation certificates':'Semua sijil penyertaan','Sponsor':'Penaja','Public contact':'Hubungan awam','Accounts':'Akaun','Active licences':'Lesen aktif','Tournaments':'Kejohanan','Snapshot operations':'Sandarkan operasi','Restore operations':'Pulihkan operasi','Export tournament JSON':'Eksport kejohanan JSON','Export private tournament JSON':'Eksport data sulit JSON','No assigned fixtures':'Tiada perlawanan ditugaskan','Unpublish now':'Hentikan paparan awam','status':'Status','kind':'Jenis','team':'Pasukan','type':'Jenis','player':'Pemain','minute':'Minit','pitch':'Padang','format':'Format','Team':'Pasukan','Player':'Pemain','Score':'Skor','Stage':'Peringkat','Results':'Keputusan','Pitch':'Padang','Paid':'Dibayar','Due':'Baki','Event':'Peristiwa','Minute':'Minit','Print team sheet':'Cetak senarai pasukan'
+}
+const originals=new WeakMap()
+function translateForms(){
+ const elements=document.querySelectorAll('#app section button,#app section th,#app section label,#app section input[placeholder],#app section select[name=role] option,#app section select[name=format] option')
+ for(const el of elements){
+  const placeholder=el.hasAttribute('placeholder'),n=el.firstChild
+  if(!placeholder&&n?.nodeType!==3)continue
+  if(el.tagName==='OPTION'&&!el.hasAttribute('value'))el.value=el.textContent
+  const old=placeholder?el.placeholder:n.nodeValue
+  if(!originals.has(el)||el.id==='hold'&&['Resume','Suspend'].includes(old))originals.set(el,old)
+  const v=originals.get(el)
+  const next=ms&&Object.hasOwn(words,v.trim())?words[v.trim()]:v
+  if(placeholder)el.placeholder=next
+  else n.nodeValue=next
+ }
 }
 function translateDesk(){
  if(!ms)return
- for(const el of desk.querySelectorAll('label,button,th,small,h3'))for(const n of el.childNodes)if(n.nodeType===3&&Object.hasOwn(words,n.nodeValue.trim()))n.nodeValue=words[n.nodeValue.trim()]
+ for(const el of desk.querySelectorAll('label,button,th,small,h3,select[name=status] option,select[name=type] option,select[name=kind] option,select[name=format] option,select[name=walk] option'))for(const n of el.childNodes)if(n.nodeType===3&&Object.hasOwn(words,n.nodeValue.trim()))n.nodeValue=words[n.nodeValue.trim()]
 }
 const icons=[
  'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -82,7 +98,7 @@ const teamName=id=>nameOf(teams,id)
 const approved=()=>teams.filter(t=>t.status==='approved')
 const currentTournament=()=>demoMode?ops:tournaments.find(t=>t.id===$('tournament').value)
 const games=()=>ops.schedule?.matches||ops.matches||[]
-const link=(tv=false)=>new URL('fan.html?'+(demoMode?'demo':'id='+encodeURIComponent($('tournament').value))+(tv?'&tv=1':''),location.href).href
+const link=(tv=false)=>new URL('fan.html?'+(demoMode?'demo':'id='+encodeURIComponent($('tournament').value))+(tv?'&tv=1':'')+(ms?'&lang=ms':''),location.href).href
 const on=(id,fn)=>{if($(id))$(id).onclick=run(fn)}
 async function sync(){
  const target=path()
@@ -102,6 +118,7 @@ function renderDesk(){
  if(!pages.includes(current))current=pages[0]
  nav.innerHTML=pages.map(i=>'<button data-page="'+i+'" class="'+(i===current?'active':'')+'"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[i]+'"/></svg>'+(ms?bm:labels)[i]+'</button>').join('')
  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{current=+b.dataset.page;msg('');renderDesk()})
+ translateForms()
  const t=currentTournament(),s=ops.settings||{},all=games(),ts=approved(),opts=ts.map(x=>[x.id,x.name])
  sections.forEach((el,i)=>el.hidden=!(i===0?current===12:i===1?current===1||current===12:current===2)||demoMode&&i<2)
  $('tournament').hidden=demoMode

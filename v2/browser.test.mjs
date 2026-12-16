@@ -100,6 +100,10 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  await p.getByRole('button',{name:'Teams',exact:true}).click()
  await p.selectOption('#filter','t0')
  assert.equal(await p.locator('article tbody tr').count(),1)
+ await p.click('#lang')
+ await p.getByRole('button',{name:'Kedudukan',exact:true}).click()
+ assert.equal(await p.locator('article tbody tr').count(),16)
+ console.log('PASS Malay fan standings')
  assert.deepEqual(errors,[])
  }finally{await browser.close();await mf.dispose()}
 })

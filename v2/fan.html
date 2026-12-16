@@ -1,15 +1,23 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fan Zone · Football Tournament Pro</title><link rel="stylesheet" href="pro.css"><main><header id="hero">Loading…</header><nav></nav><div id="feed"></div><footer><button id="screen">Full screen</button><button id="share">Copy link</button><label>Refresh (s)<input id="interval" min="30" max="600" type="number" value="90"></label><a href="registration.html">Staff login</a></footer></main>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fan Zone · Football Tournament Pro</title><link rel="stylesheet" href="pro.css"><main><header id="hero">Loading…</header><nav></nav><div id="feed"></div><footer><button id="lang">BM / EN</button><button id="screen">Full screen</button><button id="share">Copy link</button><label>Refresh (s)<input id="interval" min="30" max="600" type="number" value="90"></label><a href="registration.html">Staff login</a></footer></main>
 <script type="module">
 import {demo} from './demo.mjs'
 import {esc,brand,grid,fixtures,ranking,nameOf} from './view.mjs'
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),id=q.get('id'),tv=q.has('tv'),nav=document.querySelector('nav')
-let d,index=0,next=0,filter=''
+let ms=q.get('lang')==='ms',d,index=0,next=0,filter=''
 const tabs=['Matchday','Standings','Knockout','Scorers','Teams','Information']
+const words={'Matchday':'Hari perlawanan','Standings':'Kedudukan','Knockout':'Kalah mati','Scorers':'Penjaring','Teams':'Pasukan','Information':'Maklumat','Live':'Langsung','Today · MYT':'Hari ini · MYT','Upcoming':'Akan datang','Results':'Keputusan','Rules':'Peraturan','Stage':'Peringkat','Pitch':'Padang','Home':'Tuan rumah','Score':'Skor','Away':'Pelawat','Team':'Pasukan','Goals':'Gol','Played':'Main','Won':'Menang','Full screen':'Skrin penuh','Copy link':'Salin pautan','Staff login':'Log masuk petugas','All':'Semua','Refresh (s)':'Muat semula (s)'}
+const tr=x=>ms&&Object.hasOwn(words,x)?words[x]:x
+$('lang').onclick=()=>{ms=!ms;if(d)show()}
 function show(){
+ document.documentElement.lang=ms?'ms':'en'
+ $('screen').textContent=tr('Full screen')
+ $('share').textContent=tr('Copy link')
+ document.querySelector('footer a').textContent=tr('Staff login')
+ document.querySelector('footer label').firstChild.nodeValue=tr('Refresh (s)')
  const {teams,settings:s,matches:all,tables,champion}=d
  const name=t=>nameOf(teams,t)
- $('hero').innerHTML=brand(s)+'<small>'+(id?'FAN ZONE':'DEMO • FICTIONAL')+' / '+esc(d.category)+'</small><h1>'+esc(d.name)+'</h1><b>'+esc(s.sponsor)+'</b> · '+esc(s.venue)+'<p>'+esc(s.news)+'</p>'+(champion?'<strong>★ Champion · '+esc(name(champion))+'</strong>':'')
- nav.innerHTML=tabs.map((n,i)=>'<button class="'+(i===index?'active':'')+'">'+n+'</button>').join('')
+ $('hero').innerHTML=brand(s)+'<small>'+(id?'FAN ZONE':'DEMO • FICTIONAL')+' / '+esc(d.category)+'</small><h1>'+esc(d.name)+'</h1><b>'+esc(s.sponsor)+'</b> · '+esc(s.venue)+'<p>'+esc(s.news)+'</p>'+(champion?'<strong>★ '+(ms?'Juara':'Champion')+' · '+esc(name(champion))+'</strong>':'')
+ nav.innerHTML=tabs.map((n,i)=>'<button class="'+(i===index?'active':'')+'">'+tr(n)+'</button>').join('')
  Array.from(nav.children).forEach((b,i)=>b.onclick=()=>{index=i;filter='';show()})
  const matches=all.filter(m=>!filter||[m.a,m.b].includes(filter)).sort((a,b)=>a.time-b.time)
  const list=xs=>fixtures(tv?xs.slice(0,6):xs,teams)
@@ -32,7 +40,7 @@ function show(){
  if(index===1)feed.innerHTML=ranking(tables,teams)
  if(index===2||index===4){
   feed.innerHTML='<section><label>Team<select id="filter"></select></label>'+fixtures(matches.filter(m=>index===4||m.round),teams)+'</section>'
-  $('filter').replaceChildren(new Option('All',''),...teams.map(t=>new Option(t.name,t.id)));$('filter').value=filter;$('filter').onchange=e=>{filter=e.target.value;show()}
+  $('filter').replaceChildren(new Option(tr('All'),''),...teams.map(t=>new Option(t.name,t.id)));$('filter').value=filter;$('filter').onchange=e=>{filter=e.target.value;show()}
  }
  if(index===4){
    const card=document.createElement('article')
@@ -48,6 +56,7 @@ function show(){
  }
  if(index===3)feed.innerHTML='<section>'+grid(['Team','No.','Goals'],leaders.map(r=>[name(r.team),r.jersey,r.goals]))+'</section>'
  if(index===5)feed.innerHTML='<section><h2>Rules</h2>'+esc(s.rules)+'<p>'+esc(s.contact)+'</p></section>'
+ if(ms)for(const node of feed.querySelectorAll('h2,th,label'))if(node.firstChild?.nodeType===3)node.firstChild.nodeValue=tr(node.firstChild.nodeValue)
 }
 async function refresh(){
  try{

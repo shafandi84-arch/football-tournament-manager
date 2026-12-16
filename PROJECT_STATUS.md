@@ -7,12 +7,12 @@ Status applies to the listed coverage only. Frontend and backend integration are
 | Module | Frontend | Backend | Executed coverage | Remaining review |
 |---|---|---|---|---|
 | Overview | DEPLOYED | DEPLOYED | PASS mobile KPIs and computed champion | tablet and accessibility |
-| Tournament | DEPLOYED | DEPLOYED | PASS creation and settings | independent divisions per record, archive workflow |
-| Registration | DEPLOYED | DEPLOYED | PASS accounts, manager assignment, 1,000 XLSX rows, duplicates, scope | end-to-end CSV and deadline edge cases |
-| Smart scheduling | DEPLOYED | DEPLOYED | PASS draw, pitch/rest, 16 teams | byes and separate consolation paths |
+| Tournament | DEPLOYED | DEPLOYED | PASS creation, settings and archive lock | use a separate tournament per age division |
+| Registration | DEPLOYED | DEPLOYED | PASS accounts, manager assignment, 1,000 XLSX rows, duplicates, scope, quoted CSV, templates and deadline | edge cases in mixed valid/invalid batches |
+| Smart scheduling | DEPLOYED | DEPLOYED | PASS draw, pitch/rest, 392 synthetic tournaments and 32,500 fixtures | byes and separate consolation paths |
 | Match centre | DEPLOYED | DEPLOYED | PASS referee restrictions, events, shootout, walkover, corrections, progression | simultaneous field rehearsal, correction of started downstream rounds intentionally blocked |
 | Players | DEPLOYED | DEPLOYED | PASS eligibility profile, scorer events | manual suspension decisions, lineup print checks |
-| Fan zone | DEPLOYED | DEPLOYED | PASS publication guard, jersey rankings, bracket filter | privacy review of free text and team aliases |
+| Fan zone | DEPLOYED | DEPLOYED | PASS publication guard, jersey rankings, bracket and team filters | privacy review of free text and team aliases |
 | Stadium | DEPLOYED | DEPLOYED | PASS live demo opens | TV rotation and readability over full day NOT TESTED |
 | Media | DEPLOYED | DEPLOYED via operations | PASS demo PNG download | visual review of all templates |
 | Finance | DEPLOYED | DEPLOYED | PASS ledger, balances, demo XLSX | CSV reconciliation and corrections |
@@ -24,12 +24,19 @@ Status applies to the listed coverage only. Frontend and backend integration are
 
 Isolated test suites use synthetic data and local Miniflare on GitHub Actions. No production load or authentication stress tests. No customer credentials in the repo. Live capacity NOT TESTED. Partial BM translation. Do not treat successful tests as proof of every module. See HANDOVER.md for free-tier limits and backup scope. Preserve run history below.
 
+## Latest verified release
 
-Latest verified release 2f93aa4a2eb310f5912c1388a2e40437b033b4a4, Run [19](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49861924724). PASS 6/6 including 392 synthetic draws and 32,500 fixtures, desktop KPI row and mobile layout. Worker SHA, assets and D1 verified. Next verify CSV downloads, archive, deadlines and organizer boundaries.
+Worker c6c47131e12eebfed40bfc2c0423cc1ab2fc2259 · [Actions #20](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49862185279). PASS 6/6 including isolated Chrome and Miniflare tests. Worker deployment, SHA, D1 query, dashboard and hosted asset checks succeeded. The status-only commit following this release does not change deployed code.
 
-Previous release c8105507257b4f3e4334ecfe748ada842fd5a57f, Run [18](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49861579435). PASS 5/5 including browser licence activation, team approval, schedule generation, result approval and fee entry. Verified SHA, D1 and assets. Run 17 selector targeted hidden stats, corrected in 18. Synthetic sweep passed outside CI, now added to Actions. Next verify responsive grid and expanded suite.
+Next implementation task: finish BM strings in public, registration and administration views. Then rehearse recovery in a disposable copy and review print outputs and public data before customer use. No live customer activation.
 
-## Historical run notes
+## Execution history
+
+2f93aa4a2eb310f5912c1388a2e40437b033b4a4, Run [19](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49861924724). PASS 6/6 including 392 synthetic draws and 32,500 fixtures, desktop KPI row and mobile layout. Worker SHA, assets and D1 verified. 
+
+Previous release c8105507257b4f3e4334ecfe748ada842fd5a57f, Run [18](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49861579435). PASS 5/5 including browser licence activation, team approval, schedule generation, result approval and fee entry. Verified SHA, D1 and assets. Run 17 selector targeted hidden stats, corrected in 18. Synthetic sweep passed outside CI, now added to Actions. 
+
+### Baseline and fixes
 # Football Tournament Pro | V3
 Baseline verified c661962938d6f7487682628a7bbf9b7f633c183f, Actions 49856741841. Phase 1 IN PROGRESS. RM0 additional expenditure.
 Registration, administration, tournaments integrated in v2/registration.html and v2/worker.js. Run 8 passed the combined isolated suite, Worker deploy and DB probe. Browser and distributed-account coverage pending.

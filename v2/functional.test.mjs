@@ -78,7 +78,14 @@ test('isolated Phase 1 integration',async()=>{
  await write('result',{i:0,x:1,y:0,status:'approved'});
  await write('payment',{kind:'fee',amount:1500,team,note:'Private note'});
  await write('backup');
+ await write('payment',{kind:'expense',amount:1200,note:'Temporary isolated entry'})
+ assert.equal((await ok(p+'/ops',undefined,root)).ledger.length,2)
  await write('restore');
+ const recovered=await ok(p+'/ops',undefined,root)
+ assert.equal(recovered.ledger.length,1)
+ assert.equal(recovered.ledger[0].amount,1500)
+ assert.equal(recovered.schedule.matches[0].status,'approved')
+ console.log('PASS restored ledger and result after intervening expense')
  assert.equal((await call('/public/'+a)).status,404);
  await write('settings',{status:'open',name:'Test',category:'U12',published:true,fee:10000});
  const fan=await ok('/public/'+a);
