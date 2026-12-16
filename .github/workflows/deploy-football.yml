@@ -21,8 +21,8 @@ jobs:
         working-directory: v2
         run: |
           bash prepare-vendor.sh
-          npm install --no-save --no-package-lock miniflare@4
-          node --test functional.test.mjs engine.test.mjs
+          npm install --no-save --no-package-lock miniflare@4 playwright-core@1.51.1
+          node --test functional.test.mjs engine.test.mjs browser.test.mjs
       - name: Deploy only football Worker
         working-directory: v2
         env:
