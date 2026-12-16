@@ -6,3 +6,8 @@ workers_dev = true
 binding = "DB"
 database_name = "football-tournament-db"
 database_id = "afd5d9d5-83d9-4d8b-8ac7-3961c395608a"
+
+[assets]
+directory = "./vendor"
+binding = "ASSETS"
+run_worker_first = true

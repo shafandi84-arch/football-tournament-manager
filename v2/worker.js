@@ -10,7 +10,8 @@ export default {async fetch(req,env){
 try{
 const path=new URL(req.url).pathname;
 if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
-if(path==="/"&&req.method==="GET"){await env.DB.prepare("SELECT 1 AS ok").first();return reply({status:"online",application:"Football Tournament Pro",version:"2.4",database:"connected"});}
+if(req.method==="GET"&&["/xlsx.full.min.js","/SheetJS-LICENSE.txt"].includes(path))return env.ASSETS.fetch(req);
+if(path==="/"&&req.method==="GET"){await env.DB.prepare("SELECT 1 AS ok").first();return reply({status:"online",application:"Football Tournament Pro",version:"3.0",commit:env.RELEASE,database:"connected"});}
 const db=env.DB;
 await db.batch([
 db.prepare("CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL, tournament_id TEXT REFERENCES tournaments(id), team_id TEXT REFERENCES teams(id))"),

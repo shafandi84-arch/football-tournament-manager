@@ -37,6 +37,13 @@ test('isolated Phase 1 integration',async()=>{
  assert.equal(attempts.filter(x=>x.status===401).length,10);
  assert.equal(attempts.filter(x=>x.status===429).length,5);
  for(let i=1;i<=3;i++)assert.equal((await call('/admin/login',{},'wrong','198.51.100.'+i)).status,401);
+ console.log('PASS session, role, isolation, XLSX round trip, 1000 imports, duplicate, expiry, concurrent IP cap');
+ for(const [sameIP,sameName] of [[false,true],[true,false]]){
+ const results=await Promise.all(Array.from({length:12},(_,i)=>call('/admin/login',{username:'dummy'+(sameName?'':i),password:'invalid'},'',sameIP?'203.0.113.50':'203.0.113.'+(i+1))));
+ assert.equal(results.filter(x=>x.status===429).length,2,JSON.stringify(results));
+ assert.equal(results.filter(x=>x.status===401).length,10);
+ console.log('PASS',sameIP?'one IP across accounts':'one account across IPs');
+ }
  await ok('/admin/logout',{},manager);
  assert.equal((await call(p+'/players',undefined,manager)).status,401);
  }finally{await mf.dispose()}
