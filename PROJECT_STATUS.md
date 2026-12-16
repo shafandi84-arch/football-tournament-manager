@@ -26,9 +26,9 @@ Isolated test suites use synthetic data and local Miniflare on GitHub Actions. N
 
 ## Latest verified release
 
-Worker c6c47131e12eebfed40bfc2c0423cc1ab2fc2259 · [Actions #20](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49862185279). PASS 6/6 including isolated Chrome and Miniflare tests. Worker deployment, SHA, D1 query, dashboard and hosted asset checks succeeded. The status-only commit following this release does not change deployed code.
+Worker ccf8fef68337dffa4178a142c3196554a4afb3b8 · [Actions #21](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49862524311). PASS 6/6 including isolated Chrome and Miniflare tests. Worker deployment, SHA, D1 query, dashboard and hosted asset checks succeeded. PASS ledger recovery after subsequent expense, approved score preservation and Malay standings.
 
-Next implementation task: finish BM strings in public, registration and administration views. Then rehearse recovery in a disposable copy and review print outputs and public data before customer use. No live customer activation.
+Next verify one-page-per-team bulk certificates and the staff login link. No customer licence activated.
 
 ## Execution history
 
