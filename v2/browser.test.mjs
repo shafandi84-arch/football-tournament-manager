@@ -11,7 +11,7 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  for(const sql of (await readFile('schema.sql','utf8')).split(';').map(s=>s.trim()).filter(s=>s&&!s.startsWith('PRAGMA')))await db.prepare(sql).run()
  const p=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'})
  const errors=[]
- p.on('pageerror',e=>errors.push(e.message))
+ p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
  p.setDefaultTimeout(5000)
  const host='https://football-tournament-api.shafandi84.workers.dev/app/'
  await p.route('**/*',async route=>{
@@ -24,7 +24,7 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  return route.fulfill({path:(file.endsWith('.js')?'vendor/':'')+file,contentType:file.endsWith('html')?'text/html':file.endsWith('css')?'text/css':'text/javascript'})
  })
  await p.goto(host+'registration.html?demo')
- await p.getByText('Kestrel Juniors',{exact:true}).first().waitFor()
+ await p.locator('#desk').getByText('Kestrel Juniors',{exact:true}).first().waitFor()
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await p.click('#lang')
  await p.getByText('Ringkasan',{exact:true}).first().waitFor()

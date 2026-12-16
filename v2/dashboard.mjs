@@ -116,8 +116,7 @@ function renderDesk(){
  h+=ops.awards.map(a=>certificate(t,a)).join('')
  }
  if(current===1&&s.published)h+=button('private','Unpublish now')
- if(current===12)h+='<div class="grid">'+stat('Tournaments',tournaments.length)+stat('Active licences',tournaments.filter(x=>!x.revoked&&!x.paused&&Date.parse(x.expires_at)>Date.now()).length)+stat('Accounts',Math.max(0,$('accountList').rows.length-1))+'</div>'+grid(['Tournament','Expiry','State'],tournaments.map(x=>[x.name,x.expires_at,!x.expires_at?'Pending':x.revoked?'Revoked':x.paused?'Suspended':Date.parse(x.expires_at)<=Date.now()?'Expired':'Active']))+'<p>One tournament per organizer account. Licence controls below.</p>'+button('private',()=>write('unpublish',{}))
- on('backup','Snapshot operations')+button('restore','Restore operations')+button('json','Export tournament JSON')+grid(['Date','Actor','Action'],ops.audit.map(r=>[r.created_at,r.actor,r.action]))
+ if(current===12)h+='<div class="grid">'+stat('Tournaments',tournaments.length)+stat('Active licences',tournaments.filter(x=>!x.revoked&&!x.paused&&Date.parse(x.expires_at)>Date.now()).length)+stat('Accounts',Math.max(0,$('accountList').rows.length-1))+'</div>'+grid(['Tournament','Expiry','State'],tournaments.map(x=>[x.name,x.expires_at,!x.expires_at?'Pending':x.revoked?'Revoked':x.paused?'Suspended':Date.parse(x.expires_at)<=Date.now()?'Expired':'Active']))+'<p>One tournament per organizer account. Licence controls below.</p>'+button('backup','Snapshot operations')+button('restore','Restore operations')+button('json','Export tournament JSON')+grid(['Date','Actor','Action'],ops.audit.map(r=>[r.created_at,r.actor,r.action]))
  desk.innerHTML=h
  if(demoMode)desk.querySelectorAll('form button').forEach(b=>b.disabled=true)
  if($('qr')&&globalThis.qrcode){const q=qrcode(0,'M');q.addData(link(current===7));q.make();$('qr').innerHTML=q.createImgTag(5,20);$('qr').firstChild.style.maxHeight='none'}
@@ -137,6 +136,7 @@ function renderDesk(){
  on('print',()=>window.print())
  on('reload',sync)
  on('bulk',()=>{desk.innerHTML=ts.map(t1=>certificate(t,{title:'Participation',recipient:t1.name})).join('')+button('print','Print / PDF');on('print',()=>window.print())})
+ on('private',()=>write('unpublish',{}))
  on('backup',()=>confirm('Replace previous operations snapshot?')&&write('backup',{}))
  on('restore',()=>confirm('Replace current operations with the last snapshot and unpublish?')&&write('restore',{}))
  on('json',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({t,teams,players,ops})],{type:'application/json'}));a.download='private-tournament.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)})
