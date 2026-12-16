@@ -67,3 +67,12 @@ img{max-height:80px;max-width:100%;margin-right:14px}.cert{text-align:center;bor
  body:has(.cert) #desk .cert+.cert{break-before:page}
  body:has(.cert) #desk,body:has(.cert) #app{display:block;overflow:visible}
 }
+
+@media screen{#certificatePrint{display:none}}
+@media print{
+ body:has(#certificatePrint)>*:not(#certificatePrint){display:none!important}
+ #certificatePrint{display:block;padding:0;margin:0}
+ #certificatePrint>.cert{display:block;break-after:auto;break-before:auto;break-inside:avoid;height:165mm;padding:22mm 12mm;margin:0;overflow:hidden}
+ #certificatePrint>.cert+.cert{break-before:page}
+ #certificatePrint h1,#certificatePrint h2{overflow-wrap:anywhere;font-size:22pt}
+}

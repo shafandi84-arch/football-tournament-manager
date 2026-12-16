@@ -1,3 +1,4 @@
+import {PDFDocument} from 'pdf-lib'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
@@ -45,7 +46,7 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  await p.click('#bulk')
  assert.equal(await p.locator('.cert').count(),16)
  const certificates=await p.pdf({format:'A4',printBackground:true})
- assert.equal((certificates.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,16)
+ assert.equal((await PDFDocument.load(certificates)).getPageCount(),16)
  console.log('PASS 16 individual A4 participation pages')
  await p.setViewportSize({width:1280,height:900})
  await p.click('[data-page="0"]')

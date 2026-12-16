@@ -251,3 +251,13 @@ if(demoMode){
  table($('teams'),teams,['name','manager','status']);table($('players'),players,['name','jersey','position'])
  renderDesk()
 }
+
+window.addEventListener('beforeprint',()=>{
+ const certificates=desk.querySelectorAll('.cert')
+ if(!certificates.length||$('certificatePrint'))return
+ const pages=document.createElement('div')
+ pages.id='certificatePrint'
+ pages.append(...Array.from(certificates,c=>c.cloneNode(true)))
+ document.body.append(pages)
+})
+window.addEventListener('afterprint',()=>$('certificatePrint')?.remove())
