@@ -4,7 +4,7 @@
 
 ## Release evidence
 
-Verified [Run 32](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49873864274), b8121d5d7e18aec05484e58b06d3f06e676b31d4. PASS seven suites and hosted static Chrome check. Referee concurrency work IN PROGRESS.
+**VERIFIED** [Worker #33](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49874221304) and [Pages #43](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49874217865), c2eb1cf110c5878d2b1fa2d2848ab404924bc5af. Seven automated test groups passed, zero failures. Worker returned exact release SHA and D1 connected. Hosted assets matched the build. Read-only Chrome opened the staff login shell, demo dashboard, media preview, fan standings with 16 teams and Malay TV. Real customer sign-in and production load NOT TESTED. A documentation-only commit updates this record without changing the Worker.
 
 ## Phase position
 
@@ -25,7 +25,7 @@ Verified [Run 32](https://github.com/shafandi84-arch/football-tournament-manager
 | Tournament | DEPLOYED | DEPLOYED | PASS creation, configuration and archive | Separate records per division |
 | Registration | DEPLOYED | DEPLOYED | PASS 1,000 XLSX rows, quoted CSV, duplicate and mixed batch rollback | Real organizer rehearsal |
 | Scheduling | DEPLOYED | DEPLOYED | PASS 392 synthetic draws and 32,500 fixtures plus byes and ranked cups | Confirm venue-specific rules |
-| Match centre | DEPLOYED | DEPLOYED | PASS scoped referee, shootout, walkover, correction, standings | Multi-official field rehearsal |
+| Match centre | DEPLOYED | DEPLOYED | PASS scoped referee, shootout, walkover, correction, standings | PASS two pitches and stale same-match protection in three Chrome sessions. Real venue NOT TESTED |
 | Players | DEPLOYED | DEPLOYED | PASS eligibility and scoring events | Manual suspension decisions and print review |
 | Fan zone | DEPLOYED | DEPLOYED | PASS privacy, publication states, team filters | Review free text before publishing |
 | Stadium | DEPLOYED | DEPLOYED | PASS simulated rotation and cadence | Full-day physical display NOT TESTED |
@@ -37,22 +37,35 @@ Verified [Run 32](https://github.com/shafandi84-arch/football-tournament-manager
 
 ## Measured capacity and boundaries
 
-The isolated ranked fixture reported 11,136 characters out of a 350,000-character operations limit and 19 D1 rows for the public batch. At that measured rate, 25 visible screens refreshing every 90 seconds for eight hours would use approximately 8,000 endpoint reads and 152,000 rows, excluding other requests. This is an estimate. Deployment capacity is not guaranteed. Use the actual event’s Admin estimator and the Cloudflare account dashboard. No production rollback was performed. The recovery drill tested logical reconstruction of the application schema, indexes and rows, session invalidation, foreign keys, account and roster isolation. It did not exercise Cloudflare Time Travel.
+The isolated ranked fixture reported 11,136 characters out of a 350,000-character operations limit and 18–19 D1 rows for the public batch. At that measured rate, 25 visible screens refreshing every 90 seconds for eight hours would use approximately 8,000 endpoint reads and 144,000–152,000 rows, excluding other requests. This is an estimate. Deployment capacity is not guaranteed. Use the actual event’s Admin estimator and the Cloudflare account dashboard. No production rollback was performed. The recovery drill tested logical reconstruction of the application schema, indexes and rows, session invalidation, foreign keys, account and roster isolation. It did not exercise Cloudflare Time Travel.
 
 ## Next unfinished work
 
-Phase 7/8 pilot acceptance. Verify simultaneous referee workflows with a multi-device dummy rehearsal, then finish remaining BM prompts, check long labels on media and print outputs and validate venue hardware. Do not activate Coach Azizi without confirmed details. Preserve the deployed Worker SHA when committing documentation-only updates.
+Phase 7/8 pilot acceptance. Next test long multilingual team names and award labels in PNG and PDF outputs, finish residual BM prompts, and validate the physical venue screens and print setup before handover. Do not activate Coach Azizi without confirmed details. Preserve the deployed Worker SHA when committing documentation-only updates.
 
 ## Historical evidence
- 7cea9b354b81529b0434e3a063a2d6717a8b4100, Actions 49873296306. PASS 7/7 signed reversals, CSV, referee and public score states. Run 29 used a private test tournament when expecting public results, fixed by testing all states. Next measure fan reads and verify 40 fixtures end-to-end.
 
-**Run 28 VERIFIED** c0c54990a373b4633b0aa2f44088de659f817aa0, Actions 49872901738 PASS 7/7 with 2–32 team knockout byes and four ranked brackets. Next verify referee labels, publication and finance corrections.
+### Continuation from a67c77e
 
-**Run 27 VERIFIED** e08b18784014468d97e93e24a3e719da7cb5028c, Actions 49872517726. PASS six suites including distinct 1200px graphic previews and matching downloads, tablet, branding and six timed stadium transitions. Scheduling byes and ranked brackets IN PROGRESS.
+| Worker run | Commit | Outcome |
+|---|---|---|
+| 26 | 6b2ca0e99f67868464707525c724630cfafa7d5b | PASS isolated recovery |
+| 27 | e08b18784014468d97e93e24a3e719da7cb5028c | PASS previews, contrast, stadium |
+| 28 | c0c54990a373b4633b0aa2f44088de659f817aa0 | PASS byes and four cups |
+| 29 | 63057f512b0c95546bec80a2aa9885b325e9ab9f | FAIL test fixture was private during public assertion. Deployment gated. |
+| 30 | 7cea9b354b81529b0434e3a063a2d6717a8b4100 | PASS corrected fixture and tested private, live, submitted and approved states |
+| 31 | 8f8412cbaab511cd8a5834b69750ca3dfd91fdb1 | PASS capacity and full ranked tournament |
+| 32 | b8121d5d7e18aec05484e58b06d3f06e676b31d4 | PASS hosted Chrome, seven test groups, D1 and assets |
 
-**Run 26 VERIFIED** 6b2ca0e99f67868464707525c724630cfafa7d5b, GitHub Actions 49872158665. Six suites PASS. Logical recovery drill passed. Next verify media downloads, tablet, branding and stadium screens.
+### Earlier milestones
 
-**Prior continuation point** — Phase 7/8 pilot acceptance. First test full D1 backup and recovery in a disposable isolated database, including accounts, team rosters and licences beyond the tested operations snapshot. Next review external branding, all print/media templates and TV rotation, finish remaining BM strings and assess capacity before customer onboarding. Founder details still unconfirmed. See HANDOVER.md.
+
+
+**VERIFIED** Worker 7e308c1a7d2ee471bd1367c7bb961a33f2759435 · [Actions #25](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49863442971) · [Pages #34](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49863442132). Six suites PASS, zero failures. Worker health verified exact release and D1 connected. Live Malay stadium → staff login verified. Registry-only updates leave deployed Worker unchanged.
+
+Runs 22–24 failed the bulk print check. The test explicitly forced screen media. After isolating the print layout and selecting print media at PDF generation, pdf-lib counted exactly 16 pages. PASS isolated browser, engine sweep, fictional cup, corrections, scheduling and Worker API. No live stress test, live customer sign-in or database rollback.
+
+**Resume here** — Phase 7/8 pilot acceptance. First test full D1 backup and recovery in a disposable isolated database, including accounts, team rosters and licences beyond the tested operations snapshot. Next review external branding, all print/media templates and TV rotation, finish remaining BM strings and assess capacity before customer onboarding. Founder details still unconfirmed. See HANDOVER.md.
 
 ## Prior releases
 
