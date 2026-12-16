@@ -1,12 +1,22 @@
 
 const $=id=>document.getElementById(id),base="https://football-tournament-api.shafandi84.workers.dev";let role="",token="",tournaments=[],teams=[],players=[];
 const msg=s=>$("message").textContent=s;
-async function api(path,body,credential=token){const res=await fetch(base+path,{method:body===undefined?"GET":"POST",headers:{...(credential?{Authorization:"Bearer "+credential}:{}),"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});const data=await res.json();if(!res.ok)throw Error(data.error||res.status);return data}
-const run=fn=>async e=>{e?.preventDefault();try{msg("Loading…");await fn(e);msg("Success / Berjaya")}catch(err){msg(err.message)}};
+async function api(path,body,credential=token){const res=await fetch(base+path,{method:body===undefined?"GET":"POST",headers:{...(credential?{Authorization:"Bearer "+credential}:{}),"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});const data=await res.json();if(!res.ok){if(res.status===401&&token){token='';location.reload()}throw Error(data.error||res.status)}return data}
+let busy=false
+const run=fn=>async e=>{
+ e?.preventDefault()
+ if(busy)return
+ busy=true
+ $('app').inert=true
+ try{msg("Loading…");await fn(e);msg("Success / Berjaya")}
+ catch(err){msg(err.message)}
+ finally{busy=false;$('app').inert=false}
+};
 const form=e=>Object.fromEntries(new FormData(e.target));const path=()=>"/admin/tournaments/"+encodeURIComponent($("tournament").value);
 function options(el,rows,label){el.replaceChildren(...rows.map(r=>new Option(r[label],r.id)))}
 function table(el,rows,cols,approval=false){el.replaceChildren();const head=el.insertRow();for(const c of cols){const th=document.createElement("th");th.textContent=c;head.append(th)}if(approval)head.insertCell().textContent="Approval";for(const r of rows){const tr=el.insertRow();for(const c of cols)tr.insertCell().textContent=r[c]??"";if(approval){const cell=tr.insertCell();if(role==="team_manager"||role==="organizer"||role==="super_admin"){const edit=document.createElement("button");edit.textContent="Edit";edit.onclick=run(async()=>{const name=prompt("Team name",r.name);if(name===null)return;const manager=prompt("Manager",r.manager||"");if(manager===null)return;await api(path()+"/team_update",{team_id:r.id,name,manager});await refresh()});cell.append(edit)}if(role==="team_manager")continue;for(const status of ["approved","rejected"]){const b=document.createElement("button");b.textContent=status;b.onclick=run(async()=>{await api(path()+"/approval",{team_id:r.id,status});await refresh()});cell.append(b)}}}}
-async function refresh(){const old=$("tournament").value;tournaments=await api("/admin/tournaments");options($("tournament"),tournaments,"name");if(tournaments.some(t=>t.id===old))$("tournament").value=old;const t=tournaments.find(t=>t.id===$("tournament").value);$("licence").textContent=t?"Expiry: "+(t.expires_at||"Not activated")+(t.revoked?" — revoked":t.paused?" — suspended":Date.parse(t.expires_at)<=Date.now()?" — expired":""):"No tournament"; $("hold").textContent=t?.paused?"Resume":"Suspend";teams=t&&role!=="referee"?await api(path()+"/teams"):[];players=t&&role!=="referee"?await api(path()+"/players"):[];options($("teamSelect"),teams,"name");options($("accountTeam"),[{id:"",name:"Manager registers own team"},...teams],"name");$("teamForm").hidden=role==="referee"||role==="team_manager"&&teams.length>0;table($("teams"),teams,["name","manager","status"],true);table($("players"),players.map(p=>({...p,team:teams.find(t=>t.id===p.team_id)?.name})),["team","name","jersey","position"]);for(let i=0;i<players.length;i++){const p=players[i],cell=$("players").rows[i+1].insertCell();for(const action of ["player_update","player_delete"]){const b=document.createElement("button");b.textContent=action==="player_update"?"Edit":"Delete";b.onclick=run(async()=>{if(action==="player_delete"){if(!confirm("Delete player?"))return;await api(path()+"/"+action,{id:p.id})}else{const name=prompt("Name",p.name),jersey=prompt("Jersey",p.jersey),position=prompt("Position",p.position||"");if(name===null||jersey===null||position===null)return;await api(path()+"/"+action,{id:p.id,name,jersey:Number(jersey),position})}await refresh()});cell.append(b)}}await sync()}
+async function refresh(){
+ const old=$("tournament").value;desk.replaceChildren();$('tabs').replaceChildren();sections.forEach(s=>s.hidden=true);ops={};teams=[];players=[];tournaments=await api("/admin/tournaments");options($("tournament"),tournaments,"name");if(tournaments.some(t=>t.id===old))$("tournament").value=old;const t=tournaments.find(t=>t.id===$("tournament").value);$("licence").textContent=t?"Expiry: "+(t.expires_at||"Not activated")+(t.revoked?" — revoked":t.paused?" — suspended":Date.parse(t.expires_at)<=Date.now()?" — expired":""):"No tournament"; $("hold").textContent=t?.paused?"Resume":"Suspend";teams=t&&role!=="referee"?await api(path()+"/teams"):[];players=t&&role!=="referee"?await api(path()+"/players"):[];options($("teamSelect"),teams,"name");options($("accountTeam"),[{id:"",name:"Manager registers own team"},...teams],"name");$("teamForm").hidden=role==="referee"||role==="team_manager"&&teams.length>0;table($("teams"),teams,["name","manager","status"],true);table($("players"),players.map(p=>({...p,team:teams.find(t=>t.id===p.team_id)?.name})),["team","name","jersey","position"]);for(let i=0;i<players.length;i++){const p=players[i],cell=$("players").rows[i+1].insertCell();for(const action of ["player_update","player_delete"]){const b=document.createElement("button");b.textContent=action==="player_update"?"Edit":"Delete";b.onclick=run(async()=>{if(action==="player_delete"){if(!confirm("Delete player?"))return;await api(path()+"/"+action,{id:p.id})}else{const name=prompt("Name",p.name),jersey=prompt("Jersey",p.jersey),position=prompt("Position",p.position||"");if(name===null||jersey===null||position===null)return;await api(path()+"/"+action,{id:p.id,name,jersey:Number(jersey),position})}await refresh()});cell.append(b)}}await sync()}
 $("loginForm").onsubmit=run(async()=>{const key=$("key").value;$("key").value="";const username=$("username").value.trim();const login=await api("/admin/login",username?{username,password:key}:{},username?"":key);token=login.token;role=login.role;await refresh();$("accounts").hidden=role!=="super_admin";$("create").hidden=$("renew").hidden=role!=="super_admin";$("playerForm").hidden=role==="referee";if(role==="super_admin")await loadAccounts();$("login").hidden=true;$("app").hidden=false});
 async function loadAccounts(){const rows=await api("/admin/accounts");table($("accountList"),rows,["username","role","tournament_id"]);for(let i=0;i<rows.length;i++){const b=document.createElement("button");if(rows[i].role!=='super_admin'){
  const toggle=document.createElement('button');toggle.textContent=rows[i].disabled?'Activate':'Suspend'
@@ -36,6 +46,13 @@ import {esc,grid,finance,fixtures,fixtureRows,ranking,nameOf,score,stage,when,br
 const demoMode=new URLSearchParams(location.search).has('demo')
 const desk=$('desk'),nav=$('tabs'),sections=Array.from($('app').querySelectorAll('section'))
 let current=0,ops={},selected=0,ms=false,filter='',matchIndex=0
+const words={
+ 'Name':'Nama','Category':'Kategori','Registration deadline':'Tarikh tutup pendaftaran','Venue':'Lokasi','Announcement':'Pengumuman','Rules':'Peraturan','Fee (sen)':'Yuran (sen)','Publish team names, results, jersey rankings and branding':'Terbitkan nama pasukan, keputusan, ranking jersi dan penjenamaan','Save':'Simpan','Groups':'Kumpulan','pitches':'Padang','Minutes':'Minit','Rest (min)':'Rehat (min)','win':'Menang','draw':'Seri','tie':'Pemecah seri','Kickoff':'Mula','Third place':'Tempat ketiga','Random draw':'Cabutan rawak','Seed numbers':'Nombor pilihan','Generate':'Jana','Print / PDF':'Cetak / PDF','Match':'Perlawanan','Refresh':'Muat semula','Home':'Tuan rumah','Away':'Pelawat','Move':'Ubah jadual','Reschedule':'Jadual semula','Referee':'Pengadil','Assign':'Tugaskan','Update score':'Kemas kini skor','Record event':'Catat peristiwa','Print match sheet':'Cetak senarai perlawanan','Team sheet':'Senarai pasukan','Filter by name, number or team':'Tapis nama, nombor atau pasukan','Print team sheets':'Cetak senarai pasukan','eligible':'Layak','present':'Hadir','suspended':'Digantung','Download PNG':'Muat turun PNG','Income':'Pendapatan','Expenses':'Perbelanjaan','Net':'Bersih','Description':'Butiran','Amount (sen)':'Jumlah (sen)','Record':'Rekod','Print':'Cetak','Award':'Anugerah','Recipient':'Penerima','Add certificate':'Tambah sijil','Print / Save PDF':'Cetak / Simpan PDF','All participation certificates':'Semua sijil penyertaan','Sponsor':'Penaja','Public contact':'Hubungan awam','Accounts':'Akaun','Active licences':'Lesen aktif','Tournaments':'Kejohanan','Snapshot operations':'Sandarkan operasi','Restore operations':'Pulihkan operasi','Export tournament JSON':'Eksport kejohanan JSON','Export private tournament JSON':'Eksport data sulit JSON','No assigned fixtures':'Tiada perlawanan ditugaskan','Unpublish now':'Hentikan paparan awam','status':'Status','kind':'Jenis','team':'Pasukan','type':'Jenis','player':'Pemain','minute':'Minit','pitch':'Padang','format':'Format','Team':'Pasukan','Player':'Pemain','Score':'Skor','Stage':'Peringkat','Results':'Keputusan','Pitch':'Padang','Paid':'Dibayar','Due':'Baki','Event':'Peristiwa','Minute':'Minit','Print team sheet':'Cetak senarai pasukan'
+}
+function translateDesk(){
+ if(!ms)return
+ for(const el of desk.querySelectorAll('label,button,th,small,h3'))for(const n of el.childNodes)if(n.nodeType===3&&Object.hasOwn(words,n.nodeValue.trim()))n.nodeValue=words[n.nodeValue.trim()]
+}
 const labels=['Overview','Tournament','Registration','Scheduling','Match centre','Players','Fan zone','Stadium','Media','Finance','Awards','Branding','Administration']
 const bm=['Ringkasan','Kejohanan','Pendaftaran','Jadual','Perlawanan','Pemain','Zon peminat','Stadium','Media','Kewangan','Anugerah','Penjenamaan','Pentadbiran']
 const field=(name,label,v='',type='text',extra='')=>'<label>'+esc(label)+'<input name="'+name+'" type="'+type+'" value="'+esc(v)+'" '+extra+'></label>'
@@ -81,6 +98,13 @@ function renderDesk(){
  const stat=(label,value)=>'<article><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></article>'
  const done=all.filter(m=>m.status==='approved').length
  let h='<h2>'+(ms?bm:labels)[current]+'</h2>'
+ if(current===0&&ops.schedule){
+ const totals=ts.map(t=>{
+ const games=all.filter(m=>m.status==='approved'&&[m.a,m.b].includes(t.id)),events=games.flatMap(m=>m.events.filter(e=>e.team===t.id))
+ return [t.name,games.length,games.reduce((n,m)=>n+(m.a===t.id?m.x:m.y),0),games.reduce((n,m)=>n+(m.a===t.id?m.y:m.x),0),...['assist','yellow','red'].map(x=>events.filter(e=>e.type===x).length)]
+ })
+ h+='<details><summary>'+(ms?'Statistik pasukan':'Team statistics')+'</summary>'+grid(['Team','Played','GF','GA','Assists','YC','RC'],totals)+'</details>'
+ }
  if(current===0&&!demoMode)h+=button('json','Export private tournament JSON')
  if(current===0)h+='<div class="grid">'+stat(ms?'Pasukan':'Teams',ts.length)+stat(ms?'Pemain':'Players',players.length)+stat(ms?'Keputusan':'Results',done+' / '+all.length)+stat(ms?'Juara':'Champion',teamName(ops.schedule?.champion))+'</div><progress value="'+done+'" max="'+(all.length||1)+'"></progress>'+ranking(ops.tables||[],teams)+fixtures(all.filter(m=>m.status!=='approved').slice(0,6),teams)
  if(current===1||current===11){
@@ -100,10 +124,10 @@ function renderDesk(){
  h+='<article><b>'+when(m.time)+' MYT · Pitch '+m.pitch+' · '+esc(m.status)+'</b><h2>'+esc(teamName(m.a))+' '+score(m)+' '+esc(teamName(m.b))+'</h2><strong id="timer"></strong></article>'
  if(!ref)h+=panel('move',field('time','Reschedule',local(m.time),'datetime-local')+number('pitch',m.pitch),'Move')+panel('assign',select('ref',ops.refs.map(r=>[r.id,r.username]),m.ref,'Referee'),'Assign')
  h+=panel('result',number('x',m.x??0,'Home')+number('y',m.y??0,'Away')+number('pa',m.pa??0,'Pens A')+number('pb',m.pb??0,'Pens B')+select('walk',[['','None'],['A','Home'],['B','Away']],m.walk,'Walkover')+select('status',['first','half','second','postponed','submitted',...(ref?[]:['approved','cancelled'])],m.status),'Update score')
- h+=panel('event',(ref?select('team',[[m.a,teamName(m.a)],[m.b,teamName(m.b)]])+number('jersey',1):select('player',players.filter(p=>[m.a,m.b].includes(p.team_id)).map(p=>[p.id,teamName(p.team_id)+' #'+p.jersey+' '+p.name])))+select('type',['lineup','goal','assist','yellow','red'])+number('minute',0),'Record event')+grid(['Minute','Team','No.','Event'],m.events.map(e=>[e.minute,teamName(e.team),e.jersey,e.type]))
+ h+=button('print','Print match sheet')+panel('event',(ref?select('team',[[m.a,teamName(m.a)],[m.b,teamName(m.b)]])+number('jersey',1):select('player',players.filter(p=>[m.a,m.b].includes(p.team_id)).map(p=>[p.id,teamName(p.team_id)+' #'+p.jersey+' '+p.name])))+select('type',['lineup','goal','assist','yellow','red'])+number('minute',0),'Record event')+grid(['Minute','Team','No.','Event'],m.events.map(e=>[e.minute,teamName(e.team),e.jersey,e.type]))
  }}
  if(current===5){
- h+=field('search','Filter by name, number or team',filter)+'<div id="roster"></div>'
+ h+=button('print','Print team sheets')+field('search','Filter by name, number or team',filter)+'<div id="roster"></div>'
  }
  if(current===6||current===7)h+='<a class="link" target="_blank" rel="noopener" href="'+esc(link(current===7))+'">Open '+labels[current]+'</a><p style="overflow-wrap:anywhere">'+esc(link(current===7))+'</p><div id="qr"></div>'
  if(current===8)h+=select('graphic',['Announcement','Fixtures','Results','Standings','Knockout','Awards','Champion','Sponsor'])+number('page',1,'Page (10 rows)')+button('poster','Download PNG')
@@ -127,10 +151,15 @@ function renderDesk(){
  $('roster').innerHTML=players.filter(p=>(p.name+' '+p.jersey+' '+teamName(p.team_id)).toLowerCase().includes(filter.toLowerCase())).map(p=>{
  const info=ops.profiles[p.id]||{},stats=['goal','assist','yellow','red'].map(k=>k+' '+events.filter(e=>e.player===p.id&&e.type===k).length).join(' · ')
  return '<article><b>'+esc(teamName(p.team_id))+' / #'+p.jersey+' '+esc(p.name)+'</b> '+esc(p.position)+'<p>'+stats+'</p>'+panel('profile',field('player','',p.id,'hidden')+tick('eligible',info.eligible)+tick('present',info.present)+tick('suspended',info.suspended))+'</article>'
- }).join('')||'No players'
+ }).join('')||'No players';translateDesk()
  }
  search.oninput=()=>{filter=search.value;roster()};roster()
  }
+ if(current===4&&all[matchIndex]){
+ const m=all[matchIndex],lineup=m.events.filter(e=>e.type==='lineup')
+ desk.insertAdjacentHTML('beforeend','<h3>Team sheet</h3>'+grid(['Team','Jersey',...(ref?[]:['Player'])],lineup.map(e=>[teamName(e.team),e.jersey,...(ref?[]:[players.find(p=>p.id===e.player)?.name])])))
+ }
+ translateDesk()
  const picker=desk.querySelector('[name=fixture]')
  if(picker)picker.onchange=()=>{matchIndex=+picker.value;renderDesk()}
  on('print',()=>window.print())

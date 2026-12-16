@@ -100,6 +100,7 @@ async function operations(id,publicOnly=false){
    check(m&&[m.a,m.b].includes(player.team_id)&&!['approved','submitted','cancelled'].includes(m.status)&&['goal','assist','yellow','red','lineup'].includes(b.type)&&integer(b.minute,0,240))
    const p=data.profiles[player.id]
    check(p?.eligible&&p.present&&!p.suspended,'Player unavailable')
+   if(b.type==='lineup')check(!m.events.some(e=>e.player===player.id&&e.type==='lineup'),'Already on team sheet')
    m.events.push({player:player.id,jersey:player.jersey,team:player.team_id,type:b.type,minute:b.minute})
   }
  }else if(a==='payment'){
@@ -150,7 +151,7 @@ if(path==='/admin/accounts/status'&&req.method==='POST'){
  await db.batch([db.prepare(b.disabled?'INSERT OR IGNORE INTO suspended VALUES (?)':'DELETE FROM suspended WHERE id=?').bind(b.id),db.prepare('DELETE FROM account_sessions WHERE account_id=?').bind(b.id)])
  return reply({ok:true})
 }
-if(path==="/admin/accounts/revoke"&&req.method==="POST"){if(!superAdmin)fail(403,"Super Admin only");const b=await body();await db.batch([db.prepare("DELETE FROM account_sessions WHERE account_id=?").bind(clean(b.id)),db.prepare("DELETE FROM accounts WHERE id=?").bind(b.id)]);return reply({ok:true});}
+if(path==="/admin/accounts/revoke"&&req.method==="POST"){if(!superAdmin)fail(403,"Super Admin only");const b=await body();if(clean(b.id)===session.account_id)fail(400,'Cannot revoke your current account');await db.batch([db.prepare("DELETE FROM account_sessions WHERE account_id=?").bind(clean(b.id)),db.prepare("DELETE FROM accounts WHERE id=?").bind(b.id)]);return reply({ok:true});}
 if(path==="/admin/accounts"&&req.method==="POST"){
 if(!superAdmin)fail(403,"Super Admin only");const b=await body();
 if(!["organizer","team_manager","referee","super_admin"].includes(b.role)||typeof b.password!=="string"||b.password.length<14||b.password.length>128)fail(400,"Invalid role or password (14–128 characters)");
@@ -195,10 +196,16 @@ if(action==="approval"){if(!["approved","pending","rejected"].includes(b.status)
 if(action==="import"){
 if(!Array.isArray(b.rows)||!b.rows.length||b.rows.length>50)fail(400,"Import requires 1–50 rows");
 const statements=[];
-for(const row of b.rows){
+const names=b.kind==='players'?[...new Set(b.rows.map(r=>clean(r?.team)))]:[];
+const teamMap=new Map();
+if(names.length){
+ const sql='SELECT id,name FROM teams WHERE tournament_id=? AND name IN ('+names.map(()=>'?').join(',')+')';
+ for(const t of (await db.prepare(sql).bind(id,...names).all()).results)teamMap.set(t.name,t)
+}
+for(const [index,row] of b.rows.entries()){
 if(!row||typeof row!=="object")fail(400,"Invalid row");
 if(b.kind==="teams"){if(role==="team_manager")fail(403,"Team creation denied");statements.push(db.prepare("INSERT INTO teams(id,tournament_id,name,manager) VALUES (?,?,?,?)").bind(crypto.randomUUID(),id,clean(row.name),row.manager?clean(row.manager):null));}
-else if(b.kind==="players"){const team=await db.prepare("SELECT id FROM teams WHERE tournament_id=? AND name=?").bind(id,clean(row.team)).first();if(!team)fail(400,"Unknown team");if(role==="team_manager"&&team.id!==session.team_id)fail(403,"Team access denied");const jersey=Number(row.jersey);if(row.jersey===""||row.jersey==null||!Number.isInteger(jersey)||jersey<0||jersey>999)fail(400,"Invalid jersey");statements.push(db.prepare("INSERT INTO players(id,team_id,name,jersey,position) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),team.id,clean(row.name),jersey,row.position?clean(row.position):null));}
+else if(b.kind==="players"){const team=teamMap.get(clean(row.team));if(!team)fail(400,"Unknown team at batch row "+(index+1));if(role==="team_manager"&&team.id!==session.team_id)fail(403,"Team access denied");const jersey=Number(row.jersey);if(row.jersey===""||row.jersey==null||!Number.isInteger(jersey)||jersey<0||jersey>999)fail(400,"Invalid jersey");statements.push(db.prepare("INSERT INTO players(id,team_id,name,jersey,position) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),team.id,clean(row.name),jersey,row.position?clean(row.position):null));}
 else fail(400,"Invalid import kind");
 }
 await db.batch([...statements,audit(id,"registration_import")]);return reply({imported:b.rows.length},201);
@@ -218,5 +225,5 @@ return reply({id:newId},201);
 const m=path.match(/^\/admin\/tournaments\/([a-zA-Z0-9-]+)\/(teams|players)$/);
 if(method==="GET"&&m){scope(m[1]);if(role==="referee")fail(403,"Registration access denied");if(role==="team_manager"&&!session.team_id)return reply([]);if(role==="team_manager"){const sql=m[2]==="teams"?"SELECT * FROM teams WHERE tournament_id=? AND id=?":"SELECT p.* FROM players p JOIN teams t ON t.id=p.team_id WHERE t.tournament_id=? AND t.id=?";return reply((await db.prepare(sql).bind(m[1],session.team_id).all()).results);}const sql=m[2]==="teams"?"SELECT * FROM teams WHERE tournament_id=? ORDER BY name":"SELECT p.* FROM players p JOIN teams t ON t.id=p.team_id WHERE t.tournament_id=? ORDER BY p.name";return reply((await db.prepare(sql).bind(m[1]).all()).results);}
 return reply({error:"Not found"},404);
-}catch(e){return reply({error:e.status?e.message:/UNIQUE constraint/i.test(e.message)?"Duplicate registration":"Request failed"},e.status||(/UNIQUE constraint/i.test(e.message)?409:500));}
+}catch(e){if(/CHECK constraint failed: version/i.test(e.message))return reply({error:'Another edit was saved first. Refresh before retrying.'},409);return reply({error:e.status?e.message:/UNIQUE constraint/i.test(e.message)?"Duplicate registration":"Request failed"},e.status||(/UNIQUE constraint/i.test(e.message)?409:500));}
 }};
