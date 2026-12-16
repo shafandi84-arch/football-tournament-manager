@@ -10,10 +10,11 @@ export default {async fetch(req,env){
 try{
 const path=new URL(req.url).pathname;
 if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
-if(path==="/"&&req.method==="GET"){await env.DB.prepare("SELECT 1 AS ok").first();return reply({status:"online",application:"Football Tournament Pro",version:"2.3",database:"connected"});}
+if(path==="/"&&req.method==="GET"){await env.DB.prepare("SELECT 1 AS ok").first();return reply({status:"online",application:"Football Tournament Pro",version:"2.4",database:"connected"});}
 const db=env.DB;
 await db.batch([
 db.prepare("CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL, tournament_id TEXT REFERENCES tournaments(id), team_id TEXT REFERENCES teams(id))"),
+db.prepare("CREATE TABLE IF NOT EXISTS login_limits (key TEXT PRIMARY KEY, attempts INTEGER NOT NULL, until_ms INTEGER NOT NULL)"),
 db.prepare("CREATE TABLE IF NOT EXISTS account_sessions (token_hash TEXT PRIMARY KEY, account_id TEXT, expires_at TEXT NOT NULL)")]);
 const hex=a=>Array.from(a,x=>x.toString(16).padStart(2,"0")).join("");
 const hash=async s=>hex(await digest(s));
@@ -21,8 +22,11 @@ async function passwordHash(password,salt){const key=await crypto.subtle.importK
 async function body(){const raw=await req.text();if(raw.length>65536)fail(413,"Request too large");try{const b=JSON.parse(raw);if(!b||typeof b!=="object"||Array.isArray(b))throw Error();return b}catch{fail(400,"Invalid JSON");}}
 if(path==="/admin/login"&&req.method==="POST"){
 let account=null;
+const ipkey=await hash("login:"+ (req.headers.get("CF-Connecting-IP")||"unknown"));const now=Date.now();
+const limit=await db.prepare("INSERT INTO login_limits VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN until_ms<=? THEN 1 ELSE attempts+1 END, until_ms=CASE WHEN until_ms<=? THEN excluded.until_ms ELSE until_ms END RETURNING attempts").bind(ipkey,now+900000,now,now).first();if(limit.attempts>10)fail(429,"Too many login attempts; retry in 15 minutes");
 if(req.headers.get("Authorization"))await admin(req,env);
 else{const b=await body();if(typeof b.password!=="string"||b.password.length>128)fail(401,"Invalid credentials");const username=clean(b.username,80).toLowerCase();account=await db.prepare("SELECT * FROM accounts WHERE username=?").bind(username).first();const computed=await passwordHash(b.password,account?.salt||"dummy-salt-for-invalid-user");if(!account||!crypto.subtle.timingSafeEqual(await digest(computed),await digest(account.password_hash)))fail(401,"Invalid credentials");}
+await db.prepare("DELETE FROM login_limits WHERE key=?").bind(ipkey).run();
 const token=crypto.randomUUID()+crypto.randomUUID();
 await db.batch([db.prepare("DELETE FROM account_sessions WHERE expires_at<=?").bind(new Date().toISOString()),db.prepare("INSERT INTO account_sessions VALUES (?,?,?)").bind(await hash(token),account?.id||null,new Date(Date.now()+3600000).toISOString())]);
 return reply({token,expires_in:3600,role:account?.role||"super_admin"});
@@ -33,6 +37,8 @@ if(!session||(session.account_id&&!session.role))fail(401,"Login required");
 const role=session.role||"super_admin",superAdmin=role==="super_admin";
 const scope=id=>{if(!superAdmin&&session.tournament_id!==id)fail(403,"Tournament access denied");};
 if(path==="/admin/logout"&&req.method==="POST"){await db.prepare("DELETE FROM account_sessions WHERE token_hash=?").bind(await hash(token)).run();return reply({ok:true});}
+if(path==="/admin/accounts"&&req.method==="GET"){if(!superAdmin)fail(403,"Super Admin only");return reply((await db.prepare("SELECT id,username,role,tournament_id,team_id FROM accounts ORDER BY username").all()).results);}
+if(path==="/admin/accounts/revoke"&&req.method==="POST"){if(!superAdmin)fail(403,"Super Admin only");const b=await body();await db.batch([db.prepare("DELETE FROM account_sessions WHERE account_id=?").bind(clean(b.id)),db.prepare("DELETE FROM accounts WHERE id=?").bind(b.id)]);return reply({ok:true});}
 if(path==="/admin/accounts"&&req.method==="POST"){
 if(!superAdmin)fail(403,"Super Admin only");const b=await body();
 if(!["organizer","team_manager","referee","super_admin"].includes(b.role)||typeof b.password!=="string"||b.password.length<14||b.password.length>128)fail(400,"Invalid role or password (14–128 characters)");
@@ -51,26 +57,28 @@ const raw=await req.text();if(raw.length>65536)fail(413,"Request too large");
 let b;try{b=JSON.parse(raw);}catch{fail(400,"Invalid JSON");}if(!b||typeof b!=="object"||Array.isArray(b))fail(400,"Invalid body");
 const audit=(id,action)=>db.prepare("INSERT INTO audit_log(tournament_id,actor,action) VALUES (?,?,?)").bind(id,session.account_id||'super_admin',action);
 if(path==="/admin/tournaments"){if(!superAdmin)fail(403,"Super Admin only");const id=crypto.randomUUID();const format=b.format||"group_knockout";if(!["league","knockout","group_knockout"].includes(format))fail(400,"Invalid format");await db.batch([db.prepare("INSERT INTO tournaments(id,name,category,format) VALUES (?,?,?,?)").bind(id,clean(b.name),clean(b.category),format),audit(id,"tournament_created")]);return reply({id},201);}
-const m=path.match(/^\/admin\/tournaments\/([a-zA-Z0-9-]+)\/(licence|teams|players|import|approval)$/);
-if(!m)fail(404,"Not found");const [,id,action]=m;scope(id);if(!superAdmin&&role!=="organizer")fail(403,"Registration write denied");
+const m=path.match(/^\/admin\/tournaments\/([a-zA-Z0-9-]+)\/(licence|teams|players|import|approval|team_update|player_update|player_delete)$/);
+if(!m)fail(404,"Not found");const [,id,action]=m;scope(id);if(!superAdmin&&role!=="organizer"&&!(role==="team_manager"&&["players","import","team_update","player_update","player_delete"].includes(action)))fail(403,"Registration write denied");
 if(!await db.prepare("SELECT id FROM tournaments WHERE id=?").bind(id).first())fail(404,"Tournament not found");
 if(action==="licence"){if(!superAdmin)fail(403,"Super Admin only");const expiry=new Date(b.expires_at);if(!Number.isFinite(expiry.getTime())||typeof b.revoked!=="boolean")fail(400,"Invalid licence");await db.batch([db.prepare("INSERT INTO tournament_licences(tournament_id,expires_at,revoked) VALUES (?,?,?) ON CONFLICT(tournament_id) DO UPDATE SET expires_at=excluded.expires_at,revoked=excluded.revoked").bind(id,expiry.toISOString(),Number(b.revoked)),audit(id,"licence_updated")]);return reply({ok:true});}
 await active(db,id);
+if(action==="team_update"){const tid=clean(b.team_id);if(role==="team_manager"&&tid!==session.team_id)fail(403,"Team access denied");const result=await db.batch([db.prepare("UPDATE teams SET name=?,manager=? WHERE id=? AND tournament_id=?").bind(clean(b.name),b.manager?clean(b.manager):null,tid,id),audit(id,"team_updated")]);return reply({updated:result[0].meta.changes});}
+if(action==="player_update"||action==="player_delete"){const p=await db.prepare("SELECT p.id,p.team_id FROM players p JOIN teams t ON t.id=p.team_id WHERE p.id=? AND t.tournament_id=?").bind(clean(b.id),id).first();if(!p)fail(404,"Player not found");if(role==="team_manager"&&p.team_id!==session.team_id)fail(403,"Team access denied");let stmt;if(action==="player_delete")stmt=db.prepare("DELETE FROM players WHERE id=?").bind(p.id);else{if(!Number.isInteger(b.jersey)||b.jersey<0||b.jersey>999)fail(400,"Invalid jersey");stmt=db.prepare("UPDATE players SET name=?,jersey=?,position=? WHERE id=?").bind(clean(b.name),b.jersey,b.position?clean(b.position):null,p.id);}await db.batch([stmt,audit(id,action)]);return reply({ok:true});}
 if(action==="approval"){if(!["approved","pending","rejected"].includes(b.status))fail(400,"Invalid status");const result=await db.batch([db.prepare("UPDATE teams SET status=? WHERE id=? AND tournament_id=?").bind(b.status,b.team_id,id),audit(id,"team_status_updated")]);return reply({updated:result[0].meta.changes});}
 if(action==="import"){
 if(!Array.isArray(b.rows)||!b.rows.length||b.rows.length>50)fail(400,"Import requires 1–50 rows");
 const statements=[];
 for(const row of b.rows){
 if(!row||typeof row!=="object")fail(400,"Invalid row");
-if(b.kind==="teams"){statements.push(db.prepare("INSERT INTO teams(id,tournament_id,name,manager) VALUES (?,?,?,?)").bind(crypto.randomUUID(),id,clean(row.name),row.manager?clean(row.manager):null));}
-else if(b.kind==="players"){const team=await db.prepare("SELECT id FROM teams WHERE tournament_id=? AND name=?").bind(id,clean(row.team)).first();if(!team)fail(400,"Unknown team");const jersey=Number(row.jersey);if(row.jersey===""||row.jersey==null||!Number.isInteger(jersey)||jersey<0||jersey>999)fail(400,"Invalid jersey");statements.push(db.prepare("INSERT INTO players(id,team_id,name,jersey,position) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),team.id,clean(row.name),jersey,row.position?clean(row.position):null));}
+if(b.kind==="teams"){if(role==="team_manager")fail(403,"Team creation denied");statements.push(db.prepare("INSERT INTO teams(id,tournament_id,name,manager) VALUES (?,?,?,?)").bind(crypto.randomUUID(),id,clean(row.name),row.manager?clean(row.manager):null));}
+else if(b.kind==="players"){const team=await db.prepare("SELECT id FROM teams WHERE tournament_id=? AND name=?").bind(id,clean(row.team)).first();if(!team)fail(400,"Unknown team");if(role==="team_manager"&&team.id!==session.team_id)fail(403,"Team access denied");const jersey=Number(row.jersey);if(row.jersey===""||row.jersey==null||!Number.isInteger(jersey)||jersey<0||jersey>999)fail(400,"Invalid jersey");statements.push(db.prepare("INSERT INTO players(id,team_id,name,jersey,position) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),team.id,clean(row.name),jersey,row.position?clean(row.position):null));}
 else fail(400,"Invalid import kind");
 }
 await db.batch([...statements,audit(id,"registration_import")]);return reply({imported:b.rows.length},201);
 }
 const newId=crypto.randomUUID();
 if(action==="teams"){await db.batch([db.prepare("INSERT INTO teams(id,tournament_id,name,manager) VALUES (?,?,?,?)").bind(newId,id,clean(b.name),b.manager?clean(b.manager):null),audit(id,"team_created")]);}
-else{if(!Number.isInteger(b.jersey)||b.jersey<0||b.jersey>999)fail(400,"Invalid jersey");const team=await db.prepare("SELECT id FROM teams WHERE id=? AND tournament_id=?").bind(b.team_id,id).first();if(!team)fail(404,"Team not found");await db.batch([db.prepare("INSERT INTO players(id,team_id,name,jersey,position) VALUES (?,?,?,?,?)").bind(newId,team.id,clean(b.name),b.jersey,b.position?clean(b.position):null),audit(id,"player_created")]);}
+else{if(!Number.isInteger(b.jersey)||b.jersey<0||b.jersey>999)fail(400,"Invalid jersey");const team=await db.prepare("SELECT id FROM teams WHERE id=? AND tournament_id=?").bind(b.team_id,id).first();if(!team)fail(404,"Team not found");if(role==="team_manager"&&team.id!==session.team_id)fail(403,"Team access denied");await db.batch([db.prepare("INSERT INTO players(id,team_id,name,jersey,position) VALUES (?,?,?,?,?)").bind(newId,team.id,clean(b.name),b.jersey,b.position?clean(b.position):null),audit(id,"player_created")]);}
 return reply({id:newId},201);
 }
 const m=path.match(/^\/admin\/tournaments\/([a-zA-Z0-9-]+)\/(teams|players)$/);
