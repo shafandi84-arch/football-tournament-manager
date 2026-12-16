@@ -1,0 +1,17 @@
+{
+  "type": "Founder",
+  "organizer": "Coach Azizi",
+  "maxTournaments": 1,
+  "softwareFeeMYR": 0,
+  "enabled": false,
+  "tournamentId": null,
+  "expiresAt": null,
+  "postExpiry": [
+    "read",
+    "export"
+  ],
+  "renewalBy": "super_admin",
+  "softwareOwner": "Developer",
+  "dataOwner": "Organizer",
+  "futureHostingOrDomain": "Requires prior disclosure and approval"
+}

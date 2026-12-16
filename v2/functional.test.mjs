@@ -80,6 +80,15 @@ test('isolated Phase 1 integration',async()=>{
  await ok(p+'/licence',{expires_at:'2099-01-01',revoked:false},root);
  await write('award',{title:'Renewed',recipient:'Test'});
  console.log('PASS expired read only, licence renewal');
+ await ok(p+'/licence',{paused:true},root)
+ assert.equal((await call(p+'/ops',{action:'award',version,title:'Held',recipient:'Test'},root)).status,403)
+ await write('unpublish')
+ assert.equal((await call('/public/'+a)).status,404)
+ await ok(p+'/licence',{paused:false},root)
+ await write('award',{title:'Resumed',recipient:'Test'})
+ const race=await Promise.all(['one','two'].map(title=>call(p+'/ops',{action:'award',version,title,recipient:'Test'},root)))
+ assert.equal(race.filter(x=>x.status===200).length,1)
+ console.log('PASS suspension, unpublish, resume and concurrent write protection')
  const attempts=await Promise.all(Array.from({length:15},()=>call('/admin/login',{},'wrong','192.0.2.99')));
  assert.equal(attempts.filter(x=>x.status===401).length,10);
  assert.equal(attempts.filter(x=>x.status===429).length,5);

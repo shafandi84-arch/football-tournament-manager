@@ -11,3 +11,5 @@ Run 10 FAIL schedule endpoint, fixed in 03a4879a13739651f669e44738f3eab17aa84f81
 Verified 03de1cc79b057fff72454a82a94a4c6ef900fca6, API #12 49859568368 and Pages #21. PASS 4 tests, production SHA, D1 and assets. Live fictional fan page opened. Phases 4–8 IN PROGRESS. New dashboard and browser integration suite awaiting execution.
 
 Run #13 49860115314 VERIFIED 023347363d2affd5a7a1494f8d5d4f6f51d6da03. PASS 5/5 including 390px Chrome, language navigation, demo exports, certificate PDF, staff login and tournament creation on local D1. Phase 7 testing and Phase 8 handover IN PROGRESS.
+
+Run #14 3a6505d1d0de51fd8d44ab7235f631b9e1baa543 PASS 5 isolated tests, deployment and SHA/DB. Immediate asset step FAIL (401). Browser subsequently opened live /app/, /app/?demo and /app/fan?demo&tv=1 including scheduling and RM 2220 net. Recheck all assets with retry. No real customer activated.

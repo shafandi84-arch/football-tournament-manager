@@ -6,7 +6,7 @@ const fail=(status,message)=>{throw Object.assign(new Error(message),{status});}
 const clean=(v,max=120)=>{if(typeof v!=="string"||!v.trim()||v.trim().length>max)fail(400,"Invalid text");return v.trim();};
 async function digest(s){return new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));}
 async function admin(req,env){if(!env.ADMIN_TOKEN||env.ADMIN_TOKEN.length<32)fail(503,"Admin authentication not configured");const a=await digest(req.headers.get("Authorization")||"");const b=await digest("Bearer "+env.ADMIN_TOKEN);if(!crypto.subtle.timingSafeEqual(a,b))fail(401,"Unauthorized");}
-async function active(db,id){const row=await db.prepare("SELECT tournament_id FROM tournament_licences WHERE tournament_id=? AND revoked=0 AND expires_at> ?").bind(id,new Date().toISOString()).first();if(!row)fail(403,"Licence expired or inactive");}
+async function active(db,id){const row=await db.prepare("SELECT tournament_id FROM tournament_licences WHERE tournament_id=? AND revoked=0 AND tournament_id NOT IN (SELECT id FROM licence_holds) AND expires_at> ?").bind(id,new Date().toISOString()).first();if(!row)fail(403,"Licence expired or inactive");}
 export default {async fetch(req,env){
 try{
 const path=new URL(req.url).pathname;
@@ -25,6 +25,7 @@ const db=env.DB;
 await db.batch([
 db.prepare("CREATE TABLE IF NOT EXISTS operations(id TEXT PRIMARY KEY REFERENCES tournaments(id),version INTEGER NOT NULL CHECK(version>0),data TEXT NOT NULL)"),
 db.prepare("CREATE TABLE IF NOT EXISTS snapshots(id TEXT PRIMARY KEY REFERENCES tournaments(id),version INTEGER NOT NULL,data TEXT NOT NULL)"),
+db.prepare("CREATE TABLE IF NOT EXISTS licence_holds(id TEXT PRIMARY KEY REFERENCES tournaments(id))"),
 db.prepare("CREATE TABLE IF NOT EXISTS suspended(id TEXT PRIMARY KEY)"),
 db.prepare("CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL, tournament_id TEXT REFERENCES tournaments(id), team_id TEXT REFERENCES teams(id))"),
 db.prepare("CREATE TABLE IF NOT EXISTS login_limits (key TEXT PRIMARY KEY, attempts INTEGER NOT NULL, until_ms INTEGER NOT NULL)"),
@@ -56,18 +57,21 @@ async function operations(id,publicOnly=false){
  const ref=role==='referee'
  if(!ref&&!superAdmin&&role!=='organizer')fail(403,'Staff only')
  if(req.method==='GET'){
-  if(ref)return reply({version,teams,matches:(s?.matches||[]).map((m,i)=>({...m,i})).filter(m=>m.ref===session.account_id)})
+  if(ref)return reply({version,teams:teams.filter(t=>s?.matches.some(m=>m.ref===session.account_id&&[m.a,m.b].includes(t.id))),matches:(s?.matches||[]).map((m,i)=>({...m,i})).filter(m=>m.ref===session.account_id)})
   const refs=(await db.prepare("SELECT id,username FROM accounts WHERE role='referee' AND tournament_id=?").bind(id).all()).results
   return reply({version,...data,refs,tables:s?standings(s):[],audit:superAdmin?(await db.prepare('SELECT * FROM audit_log WHERE tournament_id=? ORDER BY id DESC LIMIT 100').bind(id).all()).results:[]})
  }
  if(req.method!=='POST')fail(405,'POST required')
- await active(db,id)
- const b=await body(),a=b.action,m=integer(b.i,0,999)?s?.matches[b.i]:null
+ const b=await body()
+ if(b.action!=='unpublish')await active(db,id)
+ const a=b.action,m=integer(b.i,0,999)?s?.matches[b.i]:null
  if(version!==b.version)fail(409,'Changed by another user. Refresh first.')
  if(ref&&(!m||m.ref!==session.account_id||!['result','event'].includes(a)))fail(403,'Unassigned match')
- if(settings.status==='archived'&&!['settings','backup'].includes(a))fail(403,'Archived')
+ if(settings.status==='archived'&&!['settings','backup','unpublish'].includes(a))fail(403,'Archived')
  const batch=[]
- if(a==='settings'){
+ if(a==='unpublish'){
+ settings.published=false
+ }else if(a==='settings'){
   check(['draft','open','live','closed','archived'].includes(b.status)&&integer(b.fee,0,100000000))
   check(!b.deadline||Number.isFinite(Date.parse(b.deadline)))
   for(const k of ['venue','rules','news','sponsor','primary','secondary','logo','banner','partner','contact','organizer'])settings[k]=b[k]?clean(b[k],500):''
@@ -114,7 +118,7 @@ async function operations(id,publicOnly=false){
  const raw=JSON.stringify(data)
  check(raw.length<350000,'Tournament operations storage cap')
  batch.unshift(db.prepare('INSERT INTO operations(id,version,data) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET version=CASE WHEN version=? THEN excluded.version ELSE -1 END,data=excluded.data').bind(id,version+1,raw,version))
- batch.push(db.prepare('INSERT INTO audit_log(tournament_id,actor,action) VALUES (?,?,?)').bind(id,session.account_id||'super_admin',a+(m?' #'+b.i:'')))
+ batch.push(db.prepare('INSERT INTO audit_log(tournament_id,actor,action) VALUES (?,?,?)').bind(id,session.account_id||'super_admin',a+(m?' #'+b.i:'')+(a==='result'?' '+m.status+' '+m.x+'-'+m.y:'')))
  await db.batch(batch)
  return reply({version:version+1})
 }
@@ -160,7 +164,7 @@ await db.prepare("CREATE TABLE IF NOT EXISTS tournament_licences (tournament_id 
 const op=path.match(/^\/admin\/tournaments\/([a-zA-Z0-9-]+)\/ops$/)
 if(op)return await operations(op[1])
 const method=req.method;
-if(method==="GET"&&path==="/admin/tournaments"){const sql="SELECT t.*,l.expires_at,l.revoked FROM tournaments t LEFT JOIN tournament_licences l ON l.tournament_id=t.id";return reply((await (superAdmin?db.prepare(sql+" ORDER BY t.name"):db.prepare(sql+" WHERE t.id=?").bind(session.tournament_id)).all()).results);}
+if(method==="GET"&&path==="/admin/tournaments"){const sql="SELECT t.*,l.expires_at,l.revoked,t.id IN (SELECT id FROM licence_holds) AS paused FROM tournaments t LEFT JOIN tournament_licences l ON l.tournament_id=t.id";return reply((await (superAdmin?db.prepare(sql+" ORDER BY t.name"):db.prepare(sql+" WHERE t.id=?").bind(session.tournament_id)).all()).results);}
 if(method==="POST"){
 if(!req.headers.get("Content-Type")?.includes("application/json"))fail(415,"JSON required");
 const raw=await req.text();if(raw.length>65536)fail(413,"Request too large");
@@ -170,7 +174,14 @@ if(path==="/admin/tournaments"){if(!superAdmin)fail(403,"Super Admin only");cons
 const m=path.match(/^\/admin\/tournaments\/([a-zA-Z0-9-]+)\/(licence|teams|players|import|approval|team_update|player_update|player_delete)$/);
 if(!m)fail(404,"Not found");const [,id,action]=m;scope(id);if(!superAdmin&&role!=="organizer"&&!(role==="team_manager"&&((action==="teams"&&!session.team_id)||["players","import","team_update","player_update","player_delete"].includes(action))))fail(403,"Registration write denied");
 if(!await db.prepare("SELECT id FROM tournaments WHERE id=?").bind(id).first())fail(404,"Tournament not found");
-if(action==="licence"){if(!superAdmin)fail(403,"Super Admin only");const expiry=new Date(b.expires_at);if(!Number.isFinite(expiry.getTime())||typeof b.revoked!=="boolean")fail(400,"Invalid licence");await db.batch([db.prepare("INSERT INTO tournament_licences(tournament_id,expires_at,revoked) VALUES (?,?,?) ON CONFLICT(tournament_id) DO UPDATE SET expires_at=excluded.expires_at,revoked=excluded.revoked").bind(id,expiry.toISOString(),Number(b.revoked)),audit(id,"licence_updated")]);return reply({ok:true});}
+if(action==="licence"){if(!superAdmin)fail(403,"Super Admin only");if(b.paused!==undefined){
+ check(typeof b.paused==='boolean')
+ const licence=await db.prepare("SELECT revoked FROM tournament_licences WHERE tournament_id=?").bind(id).first()
+ check(licence&&!licence.revoked,'Activate a licence first')
+ await db.batch([db.prepare(b.paused?'INSERT OR IGNORE INTO licence_holds VALUES (?)':'DELETE FROM licence_holds WHERE id=?').bind(id),audit(id,b.paused?'licence_suspended':'licence_resumed')])
+ return reply({ok:true})
+}
+const expiry=new Date(b.expires_at);if(!Number.isFinite(expiry.getTime())||typeof b.revoked!=="boolean")fail(400,"Invalid licence");await db.batch([db.prepare("INSERT INTO tournament_licences(tournament_id,expires_at,revoked) VALUES (?,?,?) ON CONFLICT(tournament_id) DO UPDATE SET expires_at=excluded.expires_at,revoked=excluded.revoked").bind(id,expiry.toISOString(),Number(b.revoked)),db.prepare("DELETE FROM licence_holds WHERE id=?").bind(id),audit(id,b.revoked?"licence_revoked":"licence_activated_until_"+expiry.toISOString())]);return reply({ok:true});}
 await active(db,id);
 const config=await db.prepare('SELECT data FROM operations WHERE id=?').bind(id).first()
 if(config){

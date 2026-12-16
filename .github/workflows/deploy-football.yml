@@ -41,6 +41,11 @@ jobs:
         working-directory: v2
         run: |
           for f in xlsx.full.min.js SheetJS-LICENSE.txt qrcode.js app/dashboard.mjs; do
-            curl -fsS --retry 3 "https://football-tournament-api.shafandi84.workers.dev/$f" | cmp - "vendor/$f"
+            echo "Checking $f"
+            for attempt in {1..6}; do
+              if curl -fsS "https://football-tournament-api.shafandi84.workers.dev/$f?build=$GITHUB_SHA" | cmp - "vendor/$f"; then break; fi
+              if [ "$attempt" = 6 ]; then exit 1; fi
+              sleep 4
+            done
           done
-          curl -fsSL https://football-tournament-api.shafandi84.workers.dev/app/ | grep -q 'dashboard.mjs'
+          curl -fsSL --retry 4 --retry-all-errors --retry-delay 3 "https://football-tournament-api.shafandi84.workers.dev/app/?build=$GITHUB_SHA" | grep -q 'dashboard.mjs'
