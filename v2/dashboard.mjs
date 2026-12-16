@@ -53,6 +53,21 @@ function translateDesk(){
  if(!ms)return
  for(const el of desk.querySelectorAll('label,button,th,small,h3'))for(const n of el.childNodes)if(n.nodeType===3&&Object.hasOwn(words,n.nodeValue.trim()))n.nodeValue=words[n.nodeValue.trim()]
 }
+const icons=[
+ 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ 'M7 3h10v7a5 5 0 0 1-10 0z M7 5H3v3q0 4 5 4 M17 5h4v3q0 4-5 4 M12 15v6 M7 21h10',
+ 'M7 4H4v17h16V4h-3 M8 2h8v5H8z M8 14l3 3 5-6',
+ 'M3 5h18v16H3z M3 10h18 M8 2v6 M16 2v6 M7 15h3 M14 15h3',
+ 'M2 4h20v16H2z M12 4v16 M15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0',
+ 'M16 8a4 4 0 1 0-8 0 4 4 0 0 0 8 0 M4 21a8 7 0 0 1 16 0',
+ 'M3 10l18-6v16L3 14z M6 15l2 6h4l-2-5',
+ 'M2 4h20v13H2z M12 17v4 M7 21h10',
+ 'M3 3h18v18H3z M4 18l6-7 4 4 3-3 4 4 M16 7h1v1h-1z',
+ 'M3 5h18v15H3z M3 9h18 M14 12h7v4h-7z',
+ 'M18 9a6 6 0 1 0-12 0 6 6 0 0 0 12 0 M8 14l-2 8 6-3 6 3-2-8',
+ 'M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4',
+ 'M12 2l9 4v6q0 6-9 10-9-4-9-10V6z M8 12l3 3 5-6'
+]
 const labels=['Overview','Tournament','Registration','Scheduling','Match centre','Players','Fan zone','Stadium','Media','Finance','Awards','Branding','Administration']
 const bm=['Ringkasan','Kejohanan','Pendaftaran','Jadual','Perlawanan','Pemain','Zon peminat','Stadium','Media','Kewangan','Anugerah','Penjenamaan','Pentadbiran']
 const field=(name,label,v='',type='text',extra='')=>'<label>'+esc(label)+'<input name="'+name+'" type="'+type+'" value="'+esc(v)+'" '+extra+'></label>'
@@ -85,7 +100,7 @@ function renderDesk(){
  const ref=role==='referee',manager=role==='team_manager',admin=role==='super_admin'
  const pages=ref?[4]:manager?[2]:[0,1,2,3,4,5,6,7,8,9,10,11,...(admin?[12]:[])]
  if(!pages.includes(current))current=pages[0]
- nav.innerHTML=pages.map(i=>'<button data-page="'+i+'" class="'+(i===current?'active':'')+'">'+(ms?bm:labels)[i]+'</button>').join('')
+ nav.innerHTML=pages.map(i=>'<button data-page="'+i+'" class="'+(i===current?'active':'')+'"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[i]+'"/></svg>'+(ms?bm:labels)[i]+'</button>').join('')
  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{current=+b.dataset.page;msg('');renderDesk()})
  const t=currentTournament(),s=ops.settings||{},all=games(),ts=approved(),opts=ts.map(x=>[x.id,x.name])
  sections.forEach((el,i)=>el.hidden=!(i===0?current===12:i===1?current===1||current===12:current===2)||demoMode&&i<2)

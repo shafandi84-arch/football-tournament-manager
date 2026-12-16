@@ -1,3 +1,33 @@
+# Football Tournament Pro · V3 release register
+
+**Pilot only. Commercial acceptance IN PROGRESS.** Phase 7 regression and Phase 8 handover. Additional spend RM0. No real Founder account or agreed expiry. See [operating guide](HANDOVER.md).
+
+Status applies to the listed coverage only. Frontend and backend integration are in the same Worker deployment except fictional demo data which runs entirely in the browser. Every module remains IN PROGRESS for full commercial acceptance.
+
+| Module | Frontend | Backend | Executed coverage | Remaining review |
+|---|---|---|---|---|
+| Overview | DEPLOYED | DEPLOYED | PASS mobile KPIs and computed champion | tablet and accessibility |
+| Tournament | DEPLOYED | DEPLOYED | PASS creation and settings | independent divisions per record, archive workflow |
+| Registration | DEPLOYED | DEPLOYED | PASS accounts, manager assignment, 1,000 XLSX rows, duplicates, scope | end-to-end CSV and deadline edge cases |
+| Smart scheduling | DEPLOYED | DEPLOYED | PASS draw, pitch/rest, 16 teams | byes and separate consolation paths |
+| Match centre | DEPLOYED | DEPLOYED | PASS referee restrictions, events, shootout, walkover, corrections, progression | simultaneous field rehearsal, correction of started downstream rounds intentionally blocked |
+| Players | DEPLOYED | DEPLOYED | PASS eligibility profile, scorer events | manual suspension decisions, lineup print checks |
+| Fan zone | DEPLOYED | DEPLOYED | PASS publication guard, jersey rankings, bracket filter | privacy review of free text and team aliases |
+| Stadium | DEPLOYED | DEPLOYED | PASS live demo opens | TV rotation and readability over full day NOT TESTED |
+| Media | DEPLOYED | DEPLOYED via operations | PASS demo PNG download | visual review of all templates |
+| Finance | DEPLOYED | DEPLOYED | PASS ledger, balances, demo XLSX | CSV reconciliation and corrections |
+| Awards | DEPLOYED | DEPLOYED | PASS demo PDF bytes, award writes | bulk certificate print review |
+| Branding | DEPLOYED | DEPLOYED | PASS settings and demo sponsor | external logo and contrast verification |
+| Administration | DEPLOYED | DEPLOYED | PASS activation, hold, expiry, renewal, account suspension, snapshot restore | full D1 recovery NOT TESTED, quota monitoring manual |
+
+## Boundaries
+
+Isolated test suites use synthetic data and local Miniflare on GitHub Actions. No production load or authentication stress tests. No customer credentials in the repo. Live capacity NOT TESTED. Partial BM translation. Do not treat successful tests as proof of every module. See HANDOVER.md for free-tier limits and backup scope. Preserve run history below.
+
+
+Latest verified release c8105507257b4f3e4334ecfe748ada842fd5a57f, Run [18](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49861579435). PASS 5/5 including browser licence activation, team approval, schedule generation, result approval and fee entry. Verified SHA, D1 and assets. Run 17 selector targeted hidden stats, corrected in 18. Synthetic sweep passed outside CI, now added to Actions. Next verify responsive grid and expanded suite.
+
+## Historical run notes
 # Football Tournament Pro | V3
 Baseline verified c661962938d6f7487682628a7bbf9b7f633c183f, Actions 49856741841. Phase 1 IN PROGRESS. RM0 additional expenditure.
 Registration, administration, tournaments integrated in v2/registration.html and v2/worker.js. Run 8 passed the combined isolated suite, Worker deploy and DB probe. Browser and distributed-account coverage pending.

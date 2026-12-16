@@ -42,3 +42,26 @@ test('fictional cup and RM ledger',()=>{
  assert.equal(f.net,222000)
  assert.equal(f.balances.reduce((v,t)=>v+t[2],0),36000)
 })
+test('392 synthetic tournaments, 32500 fixtures with pitch and rest constraints',()=>{
+ let draws=0,fixtures=0
+ for(let n=2;n<=32;n++)for(const pitches of [1,2,4,8])for(const format of ['league','groups','group_knockout','knockout']){
+  if(format==='knockout'&&!Number.isInteger(Math.log2(n)))continue
+  const config={...c,format,count:Math.min(4,2**Math.floor(Math.log2(n/2))),duration:15,rest:8,pitches,random:true,third:true}
+  const s=draw(Array.from({length:n},(_,i)=>'t'+i),config)
+  const team=new Map(),pitch=new Map()
+  for(let i=0;i<s.matches.length;i++){
+   const m=s.matches[i]
+   for(const t of [m.a,m.b]){
+    assert.ok((team.get(t)||0)<=m.time)
+    team.set(t,m.time+23*60000)
+   }
+   assert.ok((pitch.get(m.pitch)||0)<=m.time)
+   pitch.set(m.pitch,m.time+15*60000)
+   approve(s,m)
+  }
+  if(format!=='groups')assert.ok(s.champion)
+  draws++;fixtures+=s.matches.length
+ }
+ assert.equal(draws,392)
+ assert.equal(fixtures,32500)
+})
