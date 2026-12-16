@@ -1,38 +1,50 @@
-# Football Tournament Pro · V3 release register
+# Football Tournament Pro · Release register
 
-**Pilot only. Commercial acceptance IN PROGRESS.** Phase 7 regression and Phase 8 handover. Additional spend RM0. No real Founder account or agreed expiry. See [operating guide](HANDOVER.md).
+**Pilot deployed. Commercial acceptance remains open.** Work resumed at a67c77e39c44b5b7396803bd64b383efa395e92a after Worker #25. Additional spending RM0. Founder configuration remains inactive, with no agreed dates entered. [Operator and handover guide](HANDOVER.md).
 
-Status applies to the listed coverage only. Frontend and backend integration are in the same Worker deployment except fictional demo data which runs entirely in the browser. Every module remains IN PROGRESS for full commercial acceptance.
+## Release evidence
 
-| Module | Frontend | Backend | Executed coverage | Remaining review |
+Verified [Run 32](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49873864274), b8121d5d7e18aec05484e58b06d3f06e676b31d4. PASS seven suites and hosted static Chrome check. Referee concurrency work IN PROGRESS.
+
+## Phase position
+
+1. Foundation and registration — DEPLOYED. Isolated XLSX and CSV workflows, cross-tournament permissions, manager first registration, rate limits, expiry, deadlines and atomic rollback tested. Each independent division uses its own scoped tournament record.
+2. Operations — DEPLOYED. New direct elimination byes and ranked Cup, Plate, Bowl and Shield. Tested 2–32 direct entrants and 2, 4 and 8 equal four-team groups. Complete 16-team ranked event exercised through the API, including 40 games and four distinct champions.
+3. Fan and player experience — DEPLOYED. Verified four public score states, assigned referee names, profile eligibility and jersey-only leaderboards. Six stadium transitions and refresh timing tested with a simulated browser clock.
+4. Media, finance and awards — DEPLOYED. Eight 1200px PNG downloads matched their previews. Correcting a financial entry retains the original and creates an offset with a reason. CSV and UI totals reconciled. Sixteen certificates generated sixteen A4 pages.
+5. Commercial controls — DEPLOYED. Identity scope, licence suspension, expiry, extension by renewal, export and role restrictions tested. Logical restore drill passed on ephemeral databases. Customer activation pending details.
+6. UI — DEPLOYED. Desktop, tablet and mobile checks passed. BM includes staff navigation, registration, media and public tables. Some prompts, validation messages and technical terms remain in English.
+7. Quality assurance — IN PROGRESS. Hosted deployment checks and isolated automation recorded below. No production load tests or authenticated production test data.
+8. Demo and handover — IN PROGRESS. Fictional Under-12 cup, staff demo, fan and TV views and manuals delivered. Physical venue assessment and customer-specific branding remain unverified.
+
+## Module integration
+
+| Module | Frontend | Backend | Test evidence | Outstanding acceptance |
 |---|---|---|---|---|
-| Overview | DEPLOYED | DEPLOYED | PASS mobile KPIs and computed champion | tablet and accessibility |
-| Tournament | DEPLOYED | DEPLOYED | PASS creation, settings and archive lock | use a separate tournament per age division |
-| Registration | DEPLOYED | DEPLOYED | PASS accounts, manager assignment, 1,000 XLSX rows, duplicates, scope, quoted CSV, templates and deadline | edge cases in mixed valid/invalid batches |
-| Smart scheduling | DEPLOYED | DEPLOYED | PASS draw, pitch/rest, 392 synthetic tournaments and 32,500 fixtures | byes and separate consolation paths |
-| Match centre | DEPLOYED | DEPLOYED | PASS referee restrictions, events, shootout, walkover, corrections, progression | simultaneous field rehearsal, correction of started downstream rounds intentionally blocked |
-| Players | DEPLOYED | DEPLOYED | PASS eligibility profile, scorer events | manual suspension decisions, lineup print checks |
-| Fan zone | DEPLOYED | DEPLOYED | PASS publication guard, jersey rankings, bracket and team filters | privacy review of free text and team aliases |
-| Stadium | DEPLOYED | DEPLOYED | PASS live demo opens | TV rotation and readability over full day NOT TESTED |
-| Media | DEPLOYED | DEPLOYED via operations | PASS demo PNG download | visual review of all templates |
-| Finance | DEPLOYED | DEPLOYED | PASS ledger, balances, demo XLSX | CSV reconciliation and corrections |
-| Awards | DEPLOYED | DEPLOYED | PASS demo PDF bytes, award writes | PASS 16 A4 pages for 16 teams, visual acceptance pending |
-| Branding | DEPLOYED | DEPLOYED | PASS settings and demo sponsor | external logo and contrast verification |
-| Administration | DEPLOYED | DEPLOYED | PASS activation, hold, expiry, renewal, account suspension, snapshot restore | PASS isolated 13-table logical restore, quota monitoring manual |
+| Overview | DEPLOYED | DEPLOYED | PASS 390, 820 and 1280px layout checks | Accessibility review |
+| Tournament | DEPLOYED | DEPLOYED | PASS creation, configuration and archive | Separate records per division |
+| Registration | DEPLOYED | DEPLOYED | PASS 1,000 XLSX rows, quoted CSV, duplicate and mixed batch rollback | Real organizer rehearsal |
+| Scheduling | DEPLOYED | DEPLOYED | PASS 392 synthetic draws and 32,500 fixtures plus byes and ranked cups | Confirm venue-specific rules |
+| Match centre | DEPLOYED | DEPLOYED | PASS scoped referee, shootout, walkover, correction, standings | Multi-official field rehearsal |
+| Players | DEPLOYED | DEPLOYED | PASS eligibility and scoring events | Manual suspension decisions and print review |
+| Fan zone | DEPLOYED | DEPLOYED | PASS privacy, publication states, team filters | Review free text before publishing |
+| Stadium | DEPLOYED | DEPLOYED | PASS simulated rotation and cadence | Full-day physical display NOT TESTED |
+| Media | DEPLOYED | DEPLOYED | PASS 8 distinct downloads and preview parity | Review customer content fit |
+| Finance | DEPLOYED | DEPLOYED | PASS signed correction, duplicate guard, CSV and XLSX | Manual receipt reconciliation |
+| Awards | DEPLOYED | DEPLOYED | PASS A4 PDF page counts and award writes | Physical print NOT TESTED |
+| Branding | DEPLOYED | DEPLOYED | PASS mock HTTPS logo, missing asset and contrast fallback | Actual customer logo host NOT TESTED |
+| Administration | DEPLOYED | DEPLOYED | PASS licences, account suspension, snapshot restore, 13-table clone and usage estimates | Account-wide quotas monitored in Cloudflare |
 
-## Boundaries
+## Measured capacity and boundaries
 
-Isolated test suites use synthetic data and local Miniflare on GitHub Actions. No production load or authentication stress tests. No customer credentials in the repo. Live capacity NOT TESTED. Partial BM translation. Do not treat successful tests as proof of every module. See HANDOVER.md for free-tier limits and backup scope. Preserve run history below.
+The isolated ranked fixture reported 11,136 characters out of a 350,000-character operations limit and 19 D1 rows for the public batch. At that measured rate, 25 visible screens refreshing every 90 seconds for eight hours would use approximately 8,000 endpoint reads and 152,000 rows, excluding other requests. This is an estimate. Deployment capacity is not guaranteed. Use the actual event’s Admin estimator and the Cloudflare account dashboard. No production rollback was performed. The recovery drill tested logical reconstruction of the application schema, indexes and rows, session invalidation, foreign keys, account and roster isolation. It did not exercise Cloudflare Time Travel.
 
-## Latest verified release
+## Next unfinished work
 
-**VERIFIED** Worker 7e308c1a7d2ee471bd1367c7bb961a33f2759435 · [Actions #25](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49863442971) · [Pages #34](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49863442132). Six suites PASS, zero failures. Worker health verified exact release and D1 connected. Live Malay stadium → staff login verified. Registry-only updates leave deployed Worker unchanged.
+Phase 7/8 pilot acceptance. Verify simultaneous referee workflows with a multi-device dummy rehearsal, then finish remaining BM prompts, check long labels on media and print outputs and validate venue hardware. Do not activate Coach Azizi without confirmed details. Preserve the deployed Worker SHA when committing documentation-only updates.
 
-Runs 22–24 failed the bulk print check. The test explicitly forced screen media. After isolating the print layout and selecting print media at PDF generation, pdf-lib counted exactly 16 pages. PASS isolated browser, engine sweep, fictional cup, corrections, scheduling and Worker API. No live stress test, live customer sign-in or database rollback.
-
-**Run 31 VERIFIED** 8f8412cbaab511cd8a5834b69750ca3dfd91fdb1, Actions 49873604931 PASS 7/7. Isolated 16-team, 40-match ranked tournament used 11,136 operations characters and reported 19 rows read for the refresh batch. Next check live static routes in Chrome.
-
-**Run 30 VERIFIED** 7cea9b354b81529b0434e3a063a2d6717a8b4100, Actions 49873296306. PASS 7/7 signed reversals, CSV, referee and public score states. Run 29 used a private test tournament when expecting public results, fixed by testing all states. Next measure fan reads and verify 40 fixtures end-to-end.
+## Historical evidence
+ 7cea9b354b81529b0434e3a063a2d6717a8b4100, Actions 49873296306. PASS 7/7 signed reversals, CSV, referee and public score states. Run 29 used a private test tournament when expecting public results, fixed by testing all states. Next measure fan reads and verify 40 fixtures end-to-end.
 
 **Run 28 VERIFIED** c0c54990a373b4633b0aa2f44088de659f817aa0, Actions 49872901738 PASS 7/7 with 2–32 team knockout byes and four ranked brackets. Next verify referee labels, publication and finance corrections.
 

@@ -15,7 +15,7 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
  p.setDefaultTimeout(5000)
  const host='https://football-tournament-api.shafandi84.workers.dev/app/'
- await p.route('**/*',async route=>{
+ const isolate=async route=>{
  const req=route.request(),url=new URL(req.url()),file=url.pathname.split('/').pop()
  if(url.hostname==='football-tournament-api.shafandi84.workers.dev'&&url.pathname.startsWith('/admin/')){
  const response=await mf.dispatchFetch('http://localhost'+url.pathname,{method:req.method(),headers:req.headers(),body:req.postData()??undefined})
@@ -23,7 +23,8 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  }
  if(!/^[a-zA-Z.]+\.(html|mjs|css|js)$/.test(file))return route.abort()
  return route.fulfill({path:(file.endsWith('.js')?'vendor/':'')+file,contentType:file.endsWith('html')?'text/html':file.endsWith('css')?'text/css':'text/javascript'})
- })
+ }
+ await p.route('**/*',isolate)
  await p.goto(host+'registration.html?demo')
  await p.locator('#desk strong').filter({hasText:/^Kestrel Juniors$/}).waitFor()
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
@@ -150,6 +151,48 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  assert.equal(await p.locator('#tabs button').count(),1)
  assert.equal(await p.locator('#desk [name=team] option').count(),2)
  console.log('PASS named referee sees assigned team labels and match-only navigation')
+ // Two independent officials plus a stale second session on the same fixture.
+ const seed=async(path,body,key)=>{
+  const r=await mf.dispatchFetch('http://localhost'+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(body)})
+  assert.ok(r.ok,'fixture setup failed at '+path+' '+r.status)
+  return r.json()
+ }
+ const admin=(await seed('/admin/login',{},'isolated-test-only-1234567890123456789')).token
+ const id=(await seed('/admin/tournaments',{name:'Two pitches',category:'U12'},admin)).id
+ const url='/admin/tournaments/'+id
+ await seed(url+'/licence',{expires_at:'2099-01-01',revoked:false},admin)
+ for(const name of ['One','Two','Three','Four']){
+  const t=await seed(url+'/teams',{name},admin)
+  await seed(url+'/approval',{team_id:t.id,status:'approved'},admin)
+ }
+ await seed(url+'/ops',{action:'generate',version:0,format:'league',start:'2027-05-01',duration:10,rest:5,pitches:2,win:3,draw:1},admin)
+ for(let i=0;i<2;i++){
+  const official=await seed('/admin/accounts',{username:'official'+i,password:'dummy-referee-1234',role:'referee',tournament_id:id},admin)
+  await seed(url+'/ops',{action:'assign',version:i+1,i,ref:official.id},admin)
+ }
+ const clients=await Promise.all([0,1,0].map(async i=>{
+  const client=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'})
+  client.setDefaultTimeout(8000)
+  await client.route('**/*',isolate)
+  await client.goto(host+'registration.html')
+  await client.fill('#username','official'+i)
+  await client.fill('#key','dummy-referee-1234')
+  await client.click('#loginForm button')
+  await client.fill('[name=x]',String(i+1))
+  await client.selectOption('[name=status]','first')
+  return client
+ }))
+ await Promise.all(clients.slice(0,2).map(async client=>{
+  await client.click('form[data-action=result] button')
+  await client.locator('#desk article b').filter({hasText:'first'}).waitFor()
+ }))
+ await clients[2].fill('[name=x]','9')
+ await clients[2].click('form[data-action=result] button')
+ await clients[2].locator('#message').filter({hasText:'Match changed'}).waitFor()
+ const state=JSON.parse((await db.prepare('SELECT data FROM operations WHERE id=?').bind(id).first()).data)
+ assert.deepEqual(state.schedule.matches.slice(0,2).map(m=>m.x),[1,2])
+ await Promise.all(clients.map(c=>c.close()))
+ console.log('PASS three isolated Chrome sessions, two simultaneous pitches, stale same-match update rejected')
  await p.goto(host+'fan.html?demo')
  await p.getByText('Knockout',{exact:true}).click()
  assert.equal(await p.locator('tbody tr').count(),7)

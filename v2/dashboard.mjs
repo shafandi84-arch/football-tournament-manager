@@ -1,7 +1,7 @@
 
 const $=id=>document.getElementById(id),base="https://football-tournament-api.shafandi84.workers.dev";let role="",token="",tournaments=[],teams=[],players=[];
 const msg=s=>$("message").textContent=s;
-async function api(path,body,credential=token){const res=await fetch(base+path,{method:body===undefined?"GET":"POST",headers:{...(credential?{Authorization:"Bearer "+credential}:{}),"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});const data=await res.json();if(!res.ok){if(res.status===401&&token){token='';location.reload()}throw Error(data.error||res.status)}return data}
+async function api(path,body,credential=token){const res=await fetch(base+path,{method:body===undefined?"GET":"POST",headers:{...(credential?{Authorization:"Bearer "+credential}:{}),"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});const data=await res.json();if(!res.ok){if(res.status===401&&token){token='';location.reload()}throw Object.assign(Error(data.error||res.status),{status:res.status})}return data}
 let busy=false
 const run=fn=>async e=>{
  e?.preventDefault()
@@ -112,7 +112,21 @@ async function sync(){
 async function write(action,b){
  if(demoMode)throw Error('Read-only demo • Data contoh sahaja')
  const target=path()
- await api(target+'/ops',{...b,version:ops.version,action})
+ const original=role==='referee'?ops.matches?.find(m=>m.i===b.i):null
+ let version=ops.version
+ for(let attempt=0;attempt<3;attempt++){
+  try{await api(target+'/ops',{...b,version,action});break}
+  catch(error){
+   if(!original||error.status!==409||attempt===2||!['event','result'].includes(action))throw error
+   const latest=await api(target+'/ops')
+   const match=latest.matches.find(m=>m.i===b.i)
+   if(!match||JSON.stringify(original)!==JSON.stringify(match)){
+    await sync()
+    throw Error(ms?'Perlawanan telah berubah. Semak semula sebelum menyimpan.':'Match changed. Review the updated score before saving.')
+   }
+   version=latest.version
+  }
+ }
  await refresh()
 }
 function renderDesk(){
