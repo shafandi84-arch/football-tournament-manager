@@ -18,7 +18,7 @@ Status applies to the listed coverage only. Frontend and backend integration are
 | Finance | DEPLOYED | DEPLOYED | PASS ledger, balances, demo XLSX | CSV reconciliation and corrections |
 | Awards | DEPLOYED | DEPLOYED | PASS demo PDF bytes, award writes | PASS 16 A4 pages for 16 teams, visual acceptance pending |
 | Branding | DEPLOYED | DEPLOYED | PASS settings and demo sponsor | external logo and contrast verification |
-| Administration | DEPLOYED | DEPLOYED | PASS activation, hold, expiry, renewal, account suspension, snapshot restore | full D1 recovery NOT TESTED, quota monitoring manual |
+| Administration | DEPLOYED | DEPLOYED | PASS activation, hold, expiry, renewal, account suspension, snapshot restore | PASS isolated 13-table logical restore, quota monitoring manual |
 
 ## Boundaries
 
@@ -30,7 +30,9 @@ Isolated test suites use synthetic data and local Miniflare on GitHub Actions. N
 
 Runs 22–24 failed the bulk print check. The test explicitly forced screen media. After isolating the print layout and selecting print media at PDF generation, pdf-lib counted exactly 16 pages. PASS isolated browser, engine sweep, fictional cup, corrections, scheduling and Worker API. No live stress test, live customer sign-in or database rollback.
 
-**Recovery drill IN PROGRESS** — Phase 7/8 pilot acceptance. First test full D1 backup and recovery in a disposable isolated database, including accounts, team rosters and licences beyond the tested operations snapshot. Next review external branding, all print/media templates and TV rotation, finish remaining BM strings and assess capacity before customer onboarding. Founder details still unconfirmed. See HANDOVER.md.
+**Run 26 VERIFIED** 6b2ca0e99f67868464707525c724630cfafa7d5b, GitHub Actions 49872158665. Six suites PASS. Logical recovery drill passed. Next verify media downloads, tablet, branding and stadium screens.
+
+**Prior continuation point** — Phase 7/8 pilot acceptance. First test full D1 backup and recovery in a disposable isolated database, including accounts, team rosters and licences beyond the tested operations snapshot. Next review external branding, all print/media templates and TV rotation, finish remaining BM strings and assess capacity before customer onboarding. Founder details still unconfirmed. See HANDOVER.md.
 
 ## Prior releases
 

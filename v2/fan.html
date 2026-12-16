@@ -4,6 +4,8 @@ import {demo} from './demo.mjs'
 import {esc,brand,grid,fixtures,ranking,nameOf} from './view.mjs'
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),id=q.get('id'),tv=q.has('tv'),nav=document.querySelector('nav')
 let ms=q.get('lang')==='ms',d,index=0,next=0,filter=''
+document.body.classList.toggle('stadium',tv)
+let lastView=0
 const tabs=['Matchday','Standings','Knockout','Scorers','Teams','Information']
 const words={'Matchday':'Hari perlawanan','Standings':'Kedudukan','Knockout':'Kalah mati','Scorers':'Penjaring','Teams':'Pasukan','Information':'Maklumat','Live':'Langsung','Today · MYT':'Hari ini · MYT','Upcoming':'Akan datang','Results':'Keputusan','Rules':'Peraturan','Stage':'Peringkat','Pitch':'Padang','Home':'Tuan rumah','Score':'Skor','Away':'Pelawat','Team':'Pasukan','Goals':'Gol','Played':'Main','Won':'Menang','Full screen':'Skrin penuh','Copy link':'Salin pautan','Staff login':'Log masuk petugas','All':'Semua','Refresh (s)':'Muat semula (s)'}
 const tr=x=>ms&&Object.hasOwn(words,x)?words[x]:x
@@ -35,7 +37,9 @@ function show(){
  if(index===0&&tv){
  const live=matches.filter(m=>['first','half','second'].includes(m.status))
  const nextGames=matches.filter(m=>m.status==='scheduled')
- feed.innerHTML='<section><h2>Matchday</h2>'+list(live.length?live:nextGames.length?nextGames:matches.filter(m=>m.status==='approved').reverse())+'</section>'
+ const rotated=live.length?live:nextGames.length?nextGames:matches.filter(m=>m.status==='approved').reverse()
+ const offset=(Math.floor(lastView/6)%Math.max(1,Math.ceil(rotated.length/6)))*6
+ feed.innerHTML='<section><h2>'+tr('Matchday')+'</h2>'+list(rotated.slice(offset))+'</section>'
  }else if(index===0)feed.innerHTML='<section><h2>Live</h2>'+list(matches.filter(m=>['first','half','second'].includes(m.status)))+'<h2>Today · MYT</h2>'+list(matches.filter(m=>date(m.time)===date(Date.now())))+'<h2>Upcoming</h2>'+list(matches.filter(m=>['scheduled','postponed'].includes(m.status)))+'<h2>Results</h2>'+list(matches.filter(m=>m.status==='approved').reverse().slice(0,tv?5:500))+'</section>'
  if(index===1)feed.innerHTML=ranking(tables,teams)
  if(index===2||index===4){
@@ -70,5 +74,11 @@ $('screen').onclick=()=>document.documentElement.requestFullscreen()
 $('share').onclick=async()=>{await navigator.clipboard.writeText(location.href);$('share').textContent='Copied'}
 $('interval').onchange=()=>next=Date.now()+1000*Math.max(30,+$('interval').value||90)
 await refresh()
-setInterval(()=>{if(document.hidden)return;if(tv&&d){index=(index+1)%tabs.length;filter='';show()}if(id&&Date.now()>=next){next=Infinity;refresh()}},15000)
+let slide=0
+setInterval(()=>{
+ if(!tv||!d||document.hidden)return
+ const max=document.documentElement.scrollHeight-innerHeight
+ if(max>40){slide=(slide+1)%3;window.scrollTo(0,Math.round(max*slide/2))}
+},5000)
+setInterval(()=>{if(document.hidden)return;slide=0;if(tv&&d){lastView++;index=(index+1)%tabs.length;filter='';show();window.scrollTo(0,0)}if(id&&Date.now()>=next){next=Infinity;refresh()}},15000)
 </script></html>

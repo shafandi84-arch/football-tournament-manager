@@ -42,7 +42,7 @@ $("xlsxExport").onclick=run(()=>excel($("kind").value==="teams"?teams:players.ma
 $("import").onclick=run(async()=>{const f=$("file").files[0];if(!f||f.size>1000000)throw Error("Select a file under 1 MB");let rows;if(f.name.toLowerCase().endsWith(".xlsx")){if(!globalThis.XLSX)throw Error("Excel library unavailable");const book=XLSX.read(await f.arrayBuffer(),{type:"array",sheetRows:1002});rows=XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]],{defval:""});if(!rows.every(r=>columns().every(c=>Object.hasOwn(r,c))))throw Error("Use template headers")}else if(f.name.toLowerCase().endsWith(".csv"))rows=parse(await f.text());else throw Error("Select CSV or XLSX");if(!rows.length||rows.length>1000)throw Error("Select 1–1000 rows");const target=path(),kind=$("kind").value;let saved=0;try{for(let i=0;i<rows.length;i+=50){await api(target+"/import",{kind,rows:rows.slice(i,i+50)});saved+=Math.min(50,rows.length-i);msg("Imported "+saved+"/"+rows.length)}}catch(e){throw Error(saved+" rows saved; stopped: "+e.message)}finally{await refresh()}});
 
 import {demo} from './demo.mjs'
-import {esc,grid,finance,fixtures,fixtureRows,ranking,nameOf,score,stage,when,brand} from './view.mjs'
+import {esc,grid,finance,fixtures,fixtureRows,ranking,nameOf,score,stage,when,brand,palette} from './view.mjs'
 const demoMode=new URLSearchParams(location.search).has('demo')
 const desk=$('desk'),nav=$('tabs'),sections=Array.from($('app').querySelectorAll('section'))
 let current=0,ops={},selected=0,ms=false,filter='',matchIndex=0
@@ -162,7 +162,7 @@ function renderDesk(){
  h+=button('print','Print team sheets')+field('search','Filter by name, number or team',filter)+'<div id="roster"></div>'
  }
  if(current===6||current===7)h+='<a class="link" target="_blank" rel="noopener" href="'+esc(link(current===7))+'">Open '+labels[current]+'</a><p style="overflow-wrap:anywhere">'+esc(link(current===7))+'</p><div id="qr"></div>'
- if(current===8)h+=select('graphic',['Announcement','Fixtures','Results','Standings','Knockout','Awards','Champion','Sponsor'])+number('page',1,'Page (10 rows)')+button('poster','Download PNG')
+ if(current===8)h+=select('graphic',['Announcement','Fixtures','Results','Standings','Knockout','Awards','Champion','Sponsor'])+number('page',1,'Page (10 rows)')+button('poster',ms?'Muat turun PNG':'Download PNG')+'<p id="previewStatus" role="status"></p><canvas id="preview" aria-label="Poster preview" width="1200" height="1200"></canvas>'
  if(current===9){
  const f=finance(ops.ledger,ts,s.fee)
  h+='<div class="grid">'+stat('Income',money(f.income))+stat('Expenses',money(f.expenses))+stat('Net',money(f.net))+'</div>'+panel('payment',select('kind',['fee','expense','income','sponsorship'])+select('team',opts)+number('amount',0,'Amount (sen)')+field('note','Description','','text','required'),'Record')+button('cash','XLSX')+button('cashcsv','CSV')+button('print','Print')+grid(['Team','Paid','Due'],f.balances.map(([n,p,d])=>[n,money(p),money(d)]))+grid(['Type','Description','Amount','Date'],ops.ledger.map(e=>[e.kind,e.note,money(e.amount),e.date]))
@@ -203,14 +203,60 @@ function renderDesk(){
  on('json',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({t,teams,players,ops})],{type:'application/json'}));a.download='private-tournament.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)})
  on('fixtureFile',()=>report([['Stage','MYT','Pitch','Home','Score','Away','Status'],...fixtureRows(all,teams)],'fixtures'))
  for(const k of ['cash','cashcsv'])on(k,()=>report([['Date','Kind','Team','Sen','Description'],...ops.ledger.map(e=>[e.date,e.kind,teamName(e.team),e.amount,e.note]),[],['Team','Paid (sen)','Due (sen)'],...finance(ops.ledger,ts,s.fee).balances],'finance',k==='cashcsv'?'csv':'xlsx'))
- on('poster',()=>{
+ if(current===8){
+ const paint=()=>{
  const kind=desk.querySelector('[name=graphic]').value,start=(+desk.querySelector('[name=page]').value-1)*10
  const rows={Announcement:[s.news],Fixtures:fixtureRows(all,teams).map(r=>r.slice(0,6).join('  ')),Results:all.filter(m=>m.status==='approved').map(m=>teamName(m.a)+'   '+score(m)+'   '+teamName(m.b)),Standings:ops.tables.flatMap((g,i)=>g.map(r=>String.fromCharCode(65+i)+'    '+teamName(r.id)+'    '+r.pts+' pts    GD '+r.gd)),Knockout:fixtureRows(all.filter(m=>m.round),teams).map(r=>r.slice(0,6).join('  ')),Awards:ops.awards.map(a=>a.title+' · '+a.recipient),Champion:[teamName(ops.schedule?.champion)],Sponsor:[s.sponsor]}[kind].slice(start,start+10)
- if(!rows[0])throw Error('No content for this page')
- const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=1200
- const ctx=canvas.getContext('2d');ctx.fillStyle=s.secondary||'#102235';ctx.fillRect(0,0,1200,1200);ctx.fillStyle=s.primary||'#baff55';ctx.fillRect(64,70,110,10);ctx.font='bold 38px system-ui';ctx.fillText((demoMode?'DEMO / ':'')+t.name,64,150,1070);ctx.font='bold 76px system-ui';ctx.fillText(kind,64,250);ctx.fillStyle='white';ctx.font='34px system-ui';rows.forEach((r,i)=>ctx.fillText(r,64,350+72*i,1070));ctx.fillText(s.sponsor||t.category,64,1130,1070)
+ const canvas=$('preview')
+ canvas.hidden=!rows[0]||start<0
+ $('poster').disabled=canvas.hidden
+ $('previewStatus').textContent=canvas.hidden?(ms?'Tiada kandungan':'No content for this page'):''
+ if(canvas.hidden)return
+ const {panel,accent}=palette(s)
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle=panel;ctx.fillRect(0,0,1200,1200)
+ const label=(v,x,y,size,color='white',width=1056,weight=650)=>{
+  ctx.font=weight+' '+size+'px system-ui'
+  ctx.fillStyle=color;ctx.fillText(String(v),x,y,width)
+ }
+ ctx.save();ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.globalAlpha=.18;ctx.translate(1000,92);ctx.rotate(-.27)
+ ctx.strokeRect(-288,-161,576,322);ctx.beginPath();ctx.arc(0,0,69,0,2*Math.PI);ctx.moveTo(0,-161);ctx.lineTo(0,161);ctx.stroke();ctx.restore()
+ ctx.fillStyle=accent;ctx.fillRect(68,59,60,8)
+ label((demoMode?'DEMO   /   ':'')+t.category,149,75,24,accent)
+ label(t.name,68,148,44)
+ label(kind.toUpperCase(),64,257,86,accent)
+ if(rows.length===1&&['Announcement','Champion','Sponsor'].includes(kind)){
+  const words=String(rows[0]).trim().split(/\s+/)
+  let lines=[],size=85
+  do{
+   lines=[''];ctx.font='750 '+size+'px system-ui'
+   for(const word of words){
+    let i=lines.length-1
+    if(lines[i]&&ctx.measureText(lines[i]+' '+word).width>1050)lines.push(word)
+    else lines[i]=(lines[i]+' '+word).trim()
+   }
+   if(lines.length*size*1.24<=685||size<=24)break
+   size-=3
+  }while(true)
+  lines.forEach((line,i)=>label(line,68,670+(i-(lines.length-1)/2)*size*1.24,size,'white',1060,750))
+ }else rows.forEach((r,i)=>{
+  const y=308+i*74
+  ctx.fillStyle=i%2?'#ffffff08':'#ffffff16';ctx.fillRect(64,y,1072,68)
+  label(String(start+i+1).padStart(2,'0'),88,y+44,23,accent,54)
+  label(r,156,y+45,32,'white',950,550)
+ })
+ ctx.fillStyle=accent;ctx.fillRect(68,1080,1064,3)
+ label(s.sponsor||t.category,68,1142,31,accent,906)
+ label(String(1+start/10).padStart(2,'0'),1060,1142,26)
+ }
+ desk.querySelector('[name=graphic]').onchange=()=>{desk.querySelector('[name=page]').value=1;paint()}
+ desk.querySelector('[name=page]').oninput=paint
+ paint()
+ on('poster',()=>{
+ const kind=desk.querySelector('[name=graphic]').value,canvas=$('preview')
  const a=document.createElement('a');a.download=kind+'.png';a.href=canvas.toDataURL();a.click()
  })
+ }
 }
 function certificate(t,a){return '<article class="cert">'+brand(t===ops?t.settings:ops.settings)+'<small>'+(demoMode?'DEMO • ':'')+esc(t.name)+'</small><h1>'+esc(a.title)+'</h1><p>Awarded to / Dianugerahkan kepada</p><h2>'+esc(a.recipient)+'</h2><p>'+esc(t.category)+' · '+esc(ops.settings.sponsor)+'</p></article>'}
 function report(rows,name,ext='xlsx'){

@@ -33,7 +33,24 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  for(const i of [1,2,3,4,5,6,7,8,9,10]){
  await p.click('[data-page="'+i+'"]')
  if(i===6)await p.waitForSelector('#qr img')
- if(i===8||i===9){
+ if(i===8){
+ const hashes=new Set()
+ for(const kind of ['Announcement','Fixtures','Results','Standings','Knockout','Awards','Champion','Sponsor']){
+  await p.selectOption('[name=graphic]',kind)
+  const download=p.waitForEvent('download')
+  await p.click('#poster')
+  const file=await download
+  assert.equal(file.suggestedFilename(),kind+'.png')
+  const png=await readFile(await file.path())
+  assert.equal(png.readUInt32BE(16),1200)
+  assert.equal(png.readUInt32BE(20),1200)
+  assert.ok(png.equals(Buffer.from(await p.locator('#preview').evaluate(c=>c.toDataURL().split(',')[1]),'base64')))
+  hashes.add((await import('node:crypto')).createHash('sha256').update(png).digest('hex'))
+ }
+ assert.equal(hashes.size,8)
+ console.log('PASS eight distinct 1200px PNG downloads matching preview')
+ }
+ if(i===9){
  const download=p.waitForEvent('download')
  await p.click(i===8?'#poster':'#cash')
  assert.equal(await (await download).failure(),null)
@@ -102,7 +119,7 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  await p.click('form[data-action=payment] button')
  await p.locator('#desk strong').first().filter({hasText:'50.00'}).waitFor()
  console.log('PASS browser licence, team approvals, schedule, score approval and fee')
- await p.goto(host+'fan.html?demo&tv=1')
+ await p.goto(host+'fan.html?demo')
  await p.getByText('Knockout',{exact:true}).click()
  assert.equal(await p.locator('tbody tr').count(),7)
  await p.getByRole('button',{name:'Teams',exact:true}).click()
@@ -113,6 +130,30 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  assert.equal(await p.locator('article tbody tr').count(),16)
  assert.equal(await p.locator('footer a').getAttribute('href'),'https://football-tournament-api.shafandi84.workers.dev/app/')
  console.log('PASS Malay fan standings and staff route')
+ await p.setViewportSize({width:820,height:1180})
+ await p.goto(host+'registration.html?demo')
+ await p.waitForSelector('#desk strong')
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ await p.setViewportSize({width:1366,height:768})
+ await p.clock.install({time:new Date('2027-04-10T00:00:00Z')})
+ await p.clock.pauseAt(new Date('2027-04-10T00:00:02Z'))
+ let reads=0
+ await p.route('**/public/test',route=>{
+  reads++
+  return route.fulfill({json:{name:'Test Cup',teams:[],category:'U12',settings:{primary:'#ffffff',secondary:'#ffffff',logo:'https://brand.invalid/test.png',partner:'https://brand.invalid/missing.png'},matches:[],tables:[]}})
+ })
+ await p.route('https://brand.invalid/**',route=>route.request().url().includes('missing')?route.abort():route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"><rect width="80" height="50" fill="blue"/></svg>'}))
+ await p.goto(host+'fan.html?id=test&tv=1')
+ await p.waitForSelector('.event-logo[hidden]',{state:'attached'})
+ assert.equal(await p.locator('.event-logo:visible').count(),1)
+ assert.equal(await p.locator('html').evaluate(el=>el.style.getPropertyValue('--panel')),'#14273a')
+ for(const label of ['Standings','Knockout','Scorers','Teams','Information','Matchday']){
+  await p.clock.runFor(15000)
+  assert.equal(await p.locator('nav .active').textContent(),label)
+ }
+ await p.waitForFunction(()=>document.querySelector('h1')?.textContent==='Test Cup')
+ assert.equal(reads,2)
+ console.log('PASS tablet width, HTTPS logo fixture, missing image fallback, contrast and six TV transitions with one refresh')
  assert.deepEqual(errors,[])
  }finally{await browser.close();await mf.dispose()}
 })
