@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['v2/worker.js', 'v2/wrangler.toml', '.github/workflows/deploy-football.yml']
+    paths: ['v2/**', '.github/workflows/deploy-football.yml']
 permissions:
   contents: read
 concurrency:
@@ -17,6 +17,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Isolated functional tests
+        working-directory: v2
+        run: |
+          bash prepare-vendor.sh
+          npm install --no-save --no-package-lock miniflare@4
+          node --test functional.test.mjs
       - name: Deploy only football Worker
         working-directory: v2
         env:
