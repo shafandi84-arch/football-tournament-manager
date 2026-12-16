@@ -49,3 +49,6 @@ jobs:
             done
           done
           curl -fsSL --retry 4 --retry-all-errors --retry-delay 3 "https://football-tournament-api.shafandi84.workers.dev/app/?build=$GITHUB_SHA" | grep -q 'dashboard.mjs'
+      - name: Verify hosted demo pages with read-only Chrome
+        working-directory: v2
+        run: node release-smoke.mjs

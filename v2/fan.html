@@ -7,7 +7,7 @@ let ms=q.get('lang')==='ms',d,index=0,next=0,filter=''
 document.body.classList.toggle('stadium',tv)
 let lastView=0
 const tabs=['Matchday','Standings','Knockout','Scorers','Teams','Information']
-const words={'Matchday':'Hari perlawanan','Standings':'Kedudukan','Knockout':'Kalah mati','Scorers':'Penjaring','Teams':'Pasukan','Information':'Maklumat','Live':'Langsung','Today · MYT':'Hari ini · MYT','Upcoming':'Akan datang','Results':'Keputusan','Rules':'Peraturan','Stage':'Peringkat','Pitch':'Padang','Home':'Tuan rumah','Score':'Skor','Away':'Pelawat','Team':'Pasukan','Goals':'Gol','Played':'Main','Won':'Menang','Full screen':'Skrin penuh','Copy link':'Salin pautan','Staff login':'Log masuk petugas','All':'Semua','Refresh (s)':'Muat semula (s)'}
+const words={'Matchday':'Hari perlawanan','Standings':'Kedudukan','Knockout':'Kalah mati','Scorers':'Penjaring','Teams':'Pasukan','Information':'Maklumat','Live':'Langsung','Today · MYT':'Hari ini · MYT','scheduled':'Dijadualkan','approved':'Diluluskan','cancelled':'Dibatalkan','submitted':'Menunggu kelulusan','first':'Separuh masa pertama','second':'Separuh masa kedua','half':'Rehat','postponed':'Ditangguhkan','Upcoming':'Akan datang','Results':'Keputusan','Rules':'Peraturan','Stage':'Peringkat','Pitch':'Padang','Home':'Tuan rumah','Score':'Skor','Away':'Pelawat','Team':'Pasukan','Goals':'Gol','Played':'Main','Won':'Menang','Full screen':'Skrin penuh','Copy link':'Salin pautan','Staff login':'Log masuk petugas','All':'Semua','Refresh (s)':'Muat semula (s)'}
 const tr=x=>ms&&Object.hasOwn(words,x)?words[x]:x
 $('lang').onclick=()=>{ms=!ms;if(d)show()}
 function show(){
@@ -61,6 +61,10 @@ function show(){
  }
  if(index===3)feed.innerHTML='<section>'+grid(['Team','No.','Goals'],leaders.map(r=>[name(r.team),r.jersey,r.goals]))+'</section>'
  if(index===5)feed.innerHTML='<section><h2>Rules</h2>'+esc(s.rules)+'<p>'+esc(s.contact)+'</p></section>'
+ if(ms){
+  for(const table of feed.querySelectorAll('table'))if(table.querySelector('th:last-child')?.textContent==='Status')for(const cell of table.querySelectorAll('td:last-child'))cell.textContent=tr(cell.textContent)
+  for(const title of feed.querySelectorAll('article>b'))title.textContent=title.textContent.replace(/^GROUP /,'KUMPULAN ')
+ }
  if(ms)for(const node of feed.querySelectorAll('h2,th,label'))if(node.firstChild?.nodeType===3)node.firstChild.nodeValue=tr(node.firstChild.nodeValue)
 }
 async function refresh(){
@@ -68,11 +72,11 @@ async function refresh(){
  if(!id)d=demo()
  else{const r=await fetch('https://football-tournament-api.shafandi84.workers.dev/public/'+encodeURIComponent(id));if(!r.ok)throw Error();d=await r.json()}
  show()
- }catch{d=null;$('hero').textContent='Tournament unavailable';$('feed').replaceChildren();nav.replaceChildren()}
+ }catch{d=null;$('hero').textContent=ms?'Kejohanan tidak tersedia':'Tournament unavailable';$('feed').replaceChildren();nav.replaceChildren()}
  next=Date.now()+1000*Math.min(600,Math.max(30,+$('interval').value||90))
 }
 $('screen').onclick=()=>document.documentElement.requestFullscreen()
-$('share').onclick=async()=>{await navigator.clipboard.writeText(location.href);$('share').textContent='Copied'}
+$('share').onclick=async()=>{await navigator.clipboard.writeText(location.href);$('share').textContent=ms?'Disalin':'Copied'}
 $('interval').onchange=()=>next=Date.now()+1000*Math.max(30,+$('interval').value||90)
 await refresh()
 let slide=0
