@@ -23,8 +23,8 @@ async function loadAccounts(){const rows=await api("/admin/accounts");table($("a
  toggle.onclick=run(async()=>{await api('/admin/accounts/status',{id:rows[i].id,disabled:!rows[i].disabled});await loadAccounts()})
  $('accountList').rows[i+1].insertCell().append(toggle)
 }
-b.textContent="Revoke";b.onclick=run(async()=>{if(!confirm("Revoke account?"))return;await api("/admin/accounts/revoke",{id:rows[i].id});await loadAccounts()});$("accountList").rows[i+1].insertCell().append(b)}translateForms()}
-$("accountForm").onsubmit=run(async e=>{const b=form(e);b.tournament_id=$("tournament").value;await api("/admin/accounts",b);e.target.reset();await loadAccounts()});
+b.textContent="Revoke";b.onclick=run(async()=>{if(!confirm("Revoke account?"))return;await api("/admin/accounts/revoke",{id:rows[i].id});await loadAccounts();await sync()});$("accountList").rows[i+1].insertCell().append(b)}translateForms()}
+$("accountForm").onsubmit=run(async e=>{const b=form(e);b.tournament_id=$("tournament").value;await api("/admin/accounts",b);e.target.reset();await loadAccounts();await sync()});
 $("logout").onclick=run(async()=>{try{await api("/admin/logout",{})}finally{location.reload();token="";teams=[];players=[];$("app").hidden=true;$("login").hidden=false;$("teams").replaceChildren();$("players").replaceChildren()}});
 $("tournament").onchange=run(refresh);$("create").onsubmit=run(async e=>{await api("/admin/tournaments",form(e));await refresh()});
 $("renew").onsubmit=run(async e=>{await api(path()+"/licence",{expires_at:new Date(form(e).expiry).toISOString(),revoked:false});await refresh()});
@@ -104,7 +104,10 @@ async function sync(){
  const target=path()
  desk.replaceChildren()
  if(!demoMode)ops=currentTournament()&&role!=='team_manager'?await api(target+'/ops'):{}
- if(path()===target)renderDesk()
+ if(path()===target){
+  if(role==='referee')teams=ops.teams||[]
+  renderDesk()
+ }
 }
 async function write(action,b){
  if(demoMode)throw Error('Read-only demo • Data contoh sahaja')
@@ -166,7 +169,10 @@ function renderDesk(){
  if(current===8)h+=select('graphic',['Announcement','Fixtures','Results','Standings','Knockout','Awards','Champion','Sponsor'])+number('page',1,'Page (10 rows)')+button('poster',ms?'Muat turun PNG':'Download PNG')+'<p id="previewStatus" role="status"></p><canvas id="preview" aria-label="Poster preview" width="1200" height="1200"></canvas>'
  if(current===9){
  const f=finance(ops.ledger,ts,s.fee)
- h+='<div class="grid">'+stat('Income',money(f.income))+stat('Expenses',money(f.expenses))+stat('Net',money(f.net))+'</div>'+panel('payment',select('kind',['fee','expense','income','sponsorship'])+select('team',opts)+number('amount',0,'Amount (sen)')+field('note','Description','','text','required'),'Record')+button('cash','XLSX')+button('cashcsv','CSV')+button('print','Print')+grid(['Team','Paid','Due'],f.balances.map(([n,p,d])=>[n,money(p),money(d)]))+grid(['Type','Description','Amount','Date'],ops.ledger.map(e=>[e.kind,e.note,money(e.amount),e.date]))
+ h+='<div class="grid">'+stat('Income',money(f.income))+stat('Expenses',money(f.expenses))+stat('Net',money(f.net))+'</div>'+panel('payment',select('kind',['fee','expense','income','sponsorship'])+select('team',opts)+number('amount',0,'Amount (sen)')+field('note','Description','','text','required'),'Record')+button('cash','XLSX')+button('cashcsv','CSV')+button('print','Print')+grid(['Team','Paid','Due'],f.balances.map(([n,p,d])=>[n,money(p),money(d)]))+grid(['#','Type','Team','Description','Amount','Date'],ops.ledger.map((e,i)=>[i+1,e.kind,teamName(e.team),e.reverses==null?e.note:'↩ #'+(e.reverses+1)+' · '+e.note,money(e.amount),e.date]))
+ const reversed=new Set(ops.ledger.map(e=>e.reverses))
+ const reversible=ops.ledger.flatMap((e,i)=>e.amount>0&&!reversed.has(i)?[[i,'#'+(i+1)+' '+e.note+' · '+money(e.amount)]]:[])
+ if(reversible.length)h+=panel('reverse',select('entry',reversible,null,ms?'Catatan':'Entry')+field('reason',ms?'Sebab':'Reason','','text','required maxlength="120"'),ms?'Balikkan catatan':'Reverse entry')
  }
  if(current===10){
  h+=panel('award',field('title','Award','','text','list="choices" required')+'<datalist id="choices">'+['Champion','Runner-up','Participation','Golden Boot','Best Goalkeeper','Most Valuable Player','Fair Play'].map(x=>'<option>'+x+'</option>').join('')+'</datalist>'+field('recipient','Recipient','','text','required'),'Add certificate')+button('print','Print / Save PDF')+button('bulk','All participation certificates')
@@ -203,7 +209,7 @@ function renderDesk(){
  on('restore',()=>confirm('Replace current operations with the last snapshot and unpublish?')&&write('restore',{}))
  on('json',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({t,teams,players,ops})],{type:'application/json'}));a.download='private-tournament.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)})
  on('fixtureFile',()=>report([['Stage','MYT','Pitch','Home','Score','Away','Status'],...fixtureRows(all,teams)],'fixtures'))
- for(const k of ['cash','cashcsv'])on(k,()=>report([['Date','Kind','Team','Sen','Description'],...ops.ledger.map(e=>[e.date,e.kind,teamName(e.team),e.amount,e.note]),[],['Team','Paid (sen)','Due (sen)'],...finance(ops.ledger,ts,s.fee).balances],'finance',k==='cashcsv'?'csv':'xlsx'))
+ for(const k of ['cash','cashcsv'])on(k,()=>report([['Entry','Date','Kind','Team','Sen','Description','Reverses'],...ops.ledger.map((e,i)=>[i+1,e.date,e.kind,teamName(e.team),e.amount,e.note,e.reverses==null?'':e.reverses+1]),[],['Team','Paid (sen)','Due (sen)'],...finance(ops.ledger,ts,s.fee).balances],'finance',k==='cashcsv'?'csv':'xlsx'))
  if(current===8){
  const paint=()=>{
  const kind=desk.querySelector('[name=graphic]').value,start=(+desk.querySelector('[name=page]').value-1)*10
@@ -275,6 +281,10 @@ desk.onsubmit=run(async e=>{
  if(action==='settings'){
  if(b.published&&!ops.settings.published&&!confirm('Publish approved team names, scores, jersey rankings and public information?'))return
  return write(action,{name:t.name,category:t.category,...ops.settings,...b})
+ }
+ if(action==='reverse'){
+  if(!confirm(ms?'Rekodkan pembalikan tanpa memadam catatan asal?':'Record a reversal and keep the original entry?'))return
+  return write('reverse',{entry:Number(b.entry),reason:b.reason})
  }
  if(action==='generate'){
  b.seeds=b.order.split(',').map(n=>approved()[Number(n)-1]?.id)

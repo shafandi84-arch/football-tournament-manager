@@ -32,6 +32,14 @@ test('isolated Phase 1 integration',async()=>{
  for(let i=0;i<1000;i+=50)await ok(p+'/import',{kind:'players',rows:decoded.slice(i,i+50)},manager);
  assert.equal((await ok(p+'/players',undefined,manager)).length,1000);
  assert.equal((await call(p+'/import',{kind:'players',rows:[rows[0]]},manager)).status,409);
+ const mixed=[{team:'Mixed A',name:'First',jersey:1},{team:'Unknown',name:'Missing',jersey:2}]
+ const validTeam={name:'Mixed A'}
+ assert.equal((await call(p+'/import',{kind:'teams',rows:[validTeam,validTeam]},root)).status,409)
+ assert.equal((await ok(p+'/teams',undefined,root)).length,1)
+ mixed[0].team='Dummy Team'
+ assert.equal((await call(p+'/import',{kind:'players',rows:mixed},manager)).status,400)
+ assert.equal((await ok(p+'/players',undefined,manager)).length,1000)
+ console.log('PASS mixed import rollback, no partial or duplicate team')
  const self={username:'coach',password:'private-test-only-123'};
  await ok('/admin/accounts',{...self,role:'team_manager',tournament_id:a},root);
  const coach=(await ok('/admin/login',self)).token;
@@ -76,6 +84,7 @@ test('isolated Phase 1 integration',async()=>{
  await write('profile',{player,eligible:true,present:true});
  await write('event',{player,i:0,type:'goal',minute:4});
  await write('result',{i:0,x:1,y:0,status:'submitted'},ref);
+ assert.equal((await ok('/public/'+a)).matches[0].x,undefined)
  await write('result',{i:0,x:1,y:0,status:'approved'});
  await write('payment',{kind:'fee',amount:1500,team,note:'Private note'});
  await write('backup');
@@ -110,6 +119,13 @@ test('isolated Phase 1 integration',async()=>{
  assert.equal((await call('/public/'+a)).status,404)
  await ok(p+'/licence',{paused:false},root)
  await write('award',{title:'Resumed',recipient:'Test'})
+ await write('reverse',{entry:0,reason:'Reconciliation'},staff)
+ const ledger=(await ok(p+'/ops',undefined,staff)).ledger
+ assert.equal(ledger.length,2)
+ assert.equal(ledger[0].amount+ledger[1].amount,0)
+ assert.equal((await call(p+'/ops',{action:'reverse',entry:0,reason:'Duplicate',version},staff)).status,400)
+ assert.equal((await call(p+'/ops',{action:'reverse',entry:1,reason:'Reverse reversal',version},staff)).status,400)
+ console.log('PASS signed correction and duplicate reversal protection')
  const race=await Promise.all(['one','two'].map(title=>call(p+'/ops',{action:'award',version,title,recipient:'Test'},root)))
  assert.equal(race.filter(x=>x.status===200).length,1)
  console.log('PASS suspension, unpublish, resume and concurrent write protection')

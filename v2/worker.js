@@ -44,7 +44,7 @@ async function operations(id,publicOnly=false){
  const s=data.schedule,settings=data.settings
  if(publicOnly){
   if(!settings.published)fail(404,'Private tournament')
-  const games=(s?.matches||[]).map(({a,b,g,round,cup,third,time,pitch,status,x,y,pa,pb,walk,since})=>({a,b,g,round,cup,third,time,pitch,status,x,y,pa,pb,walk,since}))
+  const games=(s?.matches||[]).map(({a,b,g,round,cup,third,time,pitch,status,x,y,pa,pb,walk,since})=>({a,b,g,round,cup,third,time,pitch,status,...(['first','half','second','approved'].includes(status)?{x,y,pa,pb,walk,since}:{})}))
   const {venue,rules,news,sponsor,primary,secondary,logo,banner,partner,contact,organizer}=settings
   const leaders={}
   for(const m of s?.matches||[])if(m.status==='approved')for(const e of m.events)if(e.type==='goal'){
@@ -106,6 +106,11 @@ async function operations(id,publicOnly=false){
  }else if(a==='payment'){
   check(['fee','expense','sponsorship','income'].includes(b.kind)&&integer(b.amount,1,100000000)&& (b.kind!=='fee'||teams.some(t=>t.id===b.team)))
   data.ledger.push({kind:b.kind,team:b.kind==='fee'?b.team:null,amount:b.amount,note:clean(b.note),date:new Date().toISOString()})
+ }else if(a==='reverse'){
+  check(integer(b.entry,0,data.ledger.length-1),'Invalid transaction')
+  const item=data.ledger[b.entry]
+  check(item.amount>0&&!data.ledger.some(r=>r.reverses===b.entry),'Transaction already reversed')
+  data.ledger.push({kind:item.kind,team:item.team,amount:-item.amount,reverses:b.entry,note:clean(b.reason),date:new Date().toISOString()})
  }else if(a==='award')data.awards.push({title:clean(b.title),recipient:clean(b.recipient)})
  else if(a==='backup'||a==='restore'){
   if(!superAdmin)fail(403,'Super Admin only')
@@ -119,7 +124,7 @@ async function operations(id,publicOnly=false){
  const raw=JSON.stringify(data)
  check(raw.length<350000,'Tournament operations storage cap')
  batch.unshift(db.prepare('INSERT INTO operations(id,version,data) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET version=CASE WHEN version=? THEN excluded.version ELSE -1 END,data=excluded.data').bind(id,version+1,raw,version))
- batch.push(db.prepare('INSERT INTO audit_log(tournament_id,actor,action) VALUES (?,?,?)').bind(id,session.account_id||'super_admin',a+(m?' #'+b.i:'')+(a==='result'?' '+m.status+' '+m.x+'-'+m.y:'')))
+ batch.push(db.prepare('INSERT INTO audit_log(tournament_id,actor,action) VALUES (?,?,?)').bind(id,session.account_id||'super_admin',a+(a==='reverse'?' entry '+(b.entry+1):m?' #'+b.i:'')+(a==='result'?' '+m.status+' '+m.x+'-'+m.y:'')))
  await db.batch(batch)
  return reply({version:version+1})
 }
