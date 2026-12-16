@@ -61,3 +61,9 @@ img{max-height:80px;max-width:100%;margin-right:14px}.cert{text-align:center;bor
  header::after{right:-170px}
 }
 @media print{details:not([open]){display:none}.cert{break-inside:avoid}#brand{display:none}}
+
+@media print{
+ body:has(.cert) #desk .cert{break-after:auto;break-before:auto;margin:0}
+ body:has(.cert) #desk .cert+.cert{break-before:page}
+ body:has(.cert) #desk,body:has(.cert) #app{display:block;overflow:visible}
+}
