@@ -24,7 +24,7 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  return route.fulfill({path:(file.endsWith('.js')?'vendor/':'')+file,contentType:file.endsWith('html')?'text/html':file.endsWith('css')?'text/css':'text/javascript'})
  })
  await p.goto(host+'registration.html?demo')
- await p.locator('#desk').getByText('Kestrel Juniors',{exact:true}).first().waitFor()
+ await p.locator('#desk strong').filter({hasText:/^Kestrel Juniors$/}).waitFor()
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await p.click('#lang')
  await p.getByText('Ringkasan',{exact:true}).first().waitFor()
