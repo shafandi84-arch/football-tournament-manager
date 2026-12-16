@@ -1,0 +1,8 @@
+name = "football-tournament-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+[[d1_databases]]
+binding = "DB"
+database_name = "football-tournament-db"
+database_id = "afd5d9d5-83d9-4d8b-8ac7-3961c395608a"
