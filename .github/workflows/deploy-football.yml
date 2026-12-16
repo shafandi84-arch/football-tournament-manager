@@ -22,7 +22,7 @@ jobs:
         run: |
           bash prepare-vendor.sh
           npm install --no-save --no-package-lock miniflare@4
-          node --test functional.test.mjs
+          node --test functional.test.mjs engine.test.mjs
       - name: Deploy only football Worker
         working-directory: v2
         env:
