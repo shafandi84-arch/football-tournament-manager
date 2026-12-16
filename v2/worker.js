@@ -5,7 +5,7 @@ const fail=(status,message)=>{throw Object.assign(new Error(message),{status});}
 const clean=(v,max=120)=>{if(typeof v!=="string"||!v.trim()||v.trim().length>max)fail(400,"Invalid text");return v.trim();};
 async function digest(s){return new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));}
 async function admin(req,env){if(!env.ADMIN_TOKEN||env.ADMIN_TOKEN.length<32)fail(503,"Admin authentication not configured");const a=await digest(req.headers.get("Authorization")||"");const b=await digest("Bearer "+env.ADMIN_TOKEN);if(!crypto.subtle.timingSafeEqual(a,b))fail(401,"Unauthorized");}
-async function active(db,id){const row=await db.prepare("SELECT id FROM tournament_licences WHERE tournament_id=? AND revoked=0 AND expires_at> ?").bind(id,new Date().toISOString()).first();if(!row)fail(403,"Licence expired or inactive");}
+async function active(db,id){const row=await db.prepare("SELECT tournament_id FROM tournament_licences WHERE tournament_id=? AND revoked=0 AND expires_at> ?").bind(id,new Date().toISOString()).first();if(!row)fail(403,"Licence expired or inactive");}
 export default {async fetch(req,env){
 try{
 const path=new URL(req.url).pathname;
