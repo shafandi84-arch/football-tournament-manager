@@ -13,7 +13,7 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  p.setDefaultTimeout(5000)
- const host='https://shafandi84-arch.github.io/football-tournament-manager/v2/'
+ const host='https://football-tournament-api.shafandi84.workers.dev/app/'
  await p.route('**/*',async route=>{
  const req=route.request(),url=new URL(req.url()),file=url.pathname.split('/').pop()
  if(url.hostname==='football-tournament-api.shafandi84.workers.dev'&&url.pathname.startsWith('/admin/')){

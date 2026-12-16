@@ -12,3 +12,7 @@ cp "$tmp/package/LICENSE" vendor/SheetJS-LICENSE.txt
 npm pack qrcode-generator@1.4.4 --pack-destination "$tmp" --silent
 tar -xOf "$tmp/qrcode-generator-1.4.4.tgz" package/qrcode.js > vendor/qrcode.js
 grep -qi 'MIT license' vendor/qrcode.js
+
+mkdir -p vendor/app
+cp registration.html vendor/app/index.html
+cp dashboard.mjs view.mjs demo.mjs engine.mjs fan.html pro.css vendor/app/

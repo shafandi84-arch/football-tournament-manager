@@ -40,6 +40,7 @@ jobs:
       - name: Check self-hosted Excel and licence
         working-directory: v2
         run: |
-          for f in xlsx.full.min.js SheetJS-LICENSE.txt; do
+          for f in xlsx.full.min.js SheetJS-LICENSE.txt qrcode.js app/dashboard.mjs; do
             curl -fsS --retry 3 "https://football-tournament-api.shafandi84.workers.dev/$f" | cmp - "vendor/$f"
           done
+          curl -fsSL https://football-tournament-api.shafandi84.workers.dev/app/ | grep -q 'dashboard.mjs'
