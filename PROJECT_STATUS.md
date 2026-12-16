@@ -16,7 +16,7 @@ Status applies to the listed coverage only. Frontend and backend integration are
 | Stadium | DEPLOYED | DEPLOYED | PASS live demo opens | TV rotation and readability over full day NOT TESTED |
 | Media | DEPLOYED | DEPLOYED via operations | PASS demo PNG download | visual review of all templates |
 | Finance | DEPLOYED | DEPLOYED | PASS ledger, balances, demo XLSX | CSV reconciliation and corrections |
-| Awards | DEPLOYED | DEPLOYED | PASS demo PDF bytes, award writes | bulk certificate print review |
+| Awards | DEPLOYED | DEPLOYED | PASS demo PDF bytes, award writes | PASS 16 A4 pages for 16 teams, visual acceptance pending |
 | Branding | DEPLOYED | DEPLOYED | PASS settings and demo sponsor | external logo and contrast verification |
 | Administration | DEPLOYED | DEPLOYED | PASS activation, hold, expiry, renewal, account suspension, snapshot restore | full D1 recovery NOT TESTED, quota monitoring manual |
 
@@ -26,9 +26,17 @@ Isolated test suites use synthetic data and local Miniflare on GitHub Actions. N
 
 ## Latest verified release
 
+**VERIFIED** Worker 7e308c1a7d2ee471bd1367c7bb961a33f2759435 · [Actions #25](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49863442971) · [Pages #34](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49863442132). Six suites PASS, zero failures. Worker health verified exact release and D1 connected. Live Malay stadium → staff login verified. Registry-only updates leave deployed Worker unchanged.
+
+Runs 22–24 failed the bulk print check. The test explicitly forced screen media. After isolating the print layout and selecting print media at PDF generation, pdf-lib counted exactly 16 pages. PASS isolated browser, engine sweep, fictional cup, corrections, scheduling and Worker API. No live stress test, live customer sign-in or database rollback.
+
+**Resume here** — Phase 7/8 pilot acceptance. First test full D1 backup and recovery in a disposable isolated database, including accounts, team rosters and licences beyond the tested operations snapshot. Next review external branding, all print/media templates and TV rotation, finish remaining BM strings and assess capacity before customer onboarding. Founder details still unconfirmed. See HANDOVER.md.
+
+## Prior releases
+
 Worker ccf8fef68337dffa4178a142c3196554a4afb3b8 · [Actions #21](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49862524311). PASS 6/6 including isolated Chrome and Miniflare tests. Worker deployment, SHA, D1 query, dashboard and hosted asset checks succeeded. PASS ledger recovery after subsequent expense, approved score preservation and Malay standings.
 
-Next verify one-page-per-team bulk certificates and the staff login link. No customer licence activated.
+Superseded by #25. No customer licence activated.
 
 ## Execution history
 
