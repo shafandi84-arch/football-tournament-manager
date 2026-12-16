@@ -1,4 +1,4 @@
-import {draw,move,result,standings,check,integer} from './engine.mjs'
+import {draw as makeSchedule,move,result,standings,check,integer} from './engine.mjs'
 const origin="https://shafandi84-arch.github.io";
 const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Cache-Control":"no-store"};
 const reply=(data,status=200)=>Response.json(data,{status,headers});
@@ -72,7 +72,7 @@ async function operations(id,publicOnly=false){
   let ids=teams.map(t=>t.id)
   if(b.seeds?.length){check(Array.isArray(b.seeds)&&b.seeds.length===ids.length&&b.seeds.every(t=>ids.includes(t)));ids=b.seeds}
   const {duration,rest,pitches,count,win,draw,format}=b
-  data.schedule=draw(ids,{duration,rest,pitches,count,win,draw,format,start:new Date(Date.parse(b.start)||0).toISOString(),tie:b.tie==='wins'?'wins':'gd',random:b.random===true,third:b.third===true})
+  data.schedule=makeSchedule(ids,{duration,rest,pitches,count,win,draw,format,start:new Date(Date.parse(b.start)||0).toISOString(),tie:b.tie==='wins'?'wins':'gd',random:b.random===true,third:b.third===true})
   check(Date.parse(b.start)>0)
   batch.push(db.prepare('UPDATE tournaments SET format=?,win_points=?,draw_points=? WHERE id=?').bind(format,win,draw,id))
  }else if(a==='result')result(s,m,b,ref)
