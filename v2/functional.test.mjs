@@ -83,9 +83,15 @@ test('isolated Phase 1 integration',async()=>{
  const player=(await ok(p+'/players',undefined,root))[0].id;
  await write('profile',{player,eligible:true,present:true});
  await write('event',{player,i:0,type:'goal',minute:4});
+ assert.equal((await call('/public/'+a)).status,404)
+ await write('settings',{...config,published:true},staff)
+ await write('result',{i:0,x:1,y:0,status:'first'},ref)
+ assert.equal((await ok('/public/'+a)).matches[0].x,1)
  await write('result',{i:0,x:1,y:0,status:'submitted'},ref);
  assert.equal((await ok('/public/'+a)).matches[0].x,undefined)
  await write('result',{i:0,x:1,y:0,status:'approved'});
+ assert.equal((await ok('/public/'+a)).matches[0].x,1)
+ console.log('PASS private, live, submitted and approved public score boundaries')
  await write('payment',{kind:'fee',amount:1500,team,note:'Private note'});
  await write('backup');
  await write('payment',{kind:'expense',amount:1200,note:'Temporary isolated entry'})
