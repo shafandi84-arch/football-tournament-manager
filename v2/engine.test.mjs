@@ -65,3 +65,33 @@ test('392 synthetic tournaments, 32500 fixtures with pitch and rest constraints'
  assert.equal(draws,392)
  assert.equal(fixtures,32500)
 })
+
+test('direct byes and four ranked cups never invent a team or award a phantom win',()=>{
+ for(let n=2;n<=32;n++){
+  const roster=Array.from({length:n},(_,i)=>'T'+i)
+  const s=draw(roster,{...c,format:'knockout'})
+  assert.deepEqual(s.byes,roster.slice(0,2**Math.ceil(Math.log2(n))-n))
+  for(const m of s.matches){
+   assert.ok(roster.includes(m.a)&&roster.includes(m.b)&&m.a!==m.b)
+   assert.ok(!s.matches.some(x=>x!==m&&x.round===m.round&&[x.a,x.b].some(id=>id===m.a||id===m.b)))
+   approve(s,m)
+  }
+  assert.equal(s.matches.length,n-1)
+  assert.equal(s.champion,roster[0])
+ }
+ for(const count of [2,4,8]){
+  const roster=Array.from({length:count*4},(_,i)=>'T'+i)
+  const s=draw(roster,{...c,count,format:'ranked_cups',third:true})
+  for(const m of s.matches)approve(s,m)
+  assert.equal(new Set(Object.values(s.winners)).size,4)
+  assert.equal(s.champion,s.winners.Cup)
+  for(const [i,key] of ['Cup','Plate','Bowl','Shield'].entries()){
+   const eligible=standings(s).map(t=>t[i].id)
+   assert.ok(eligible.includes(s.winners[key]))
+   assert.equal(s.matches.filter(m=>m.cup===key&&m.third).length,count>=4?1:0)
+  }
+  const final=s.matches.findLast(m=>m.cup==='Plate'&&!m.third)
+  approve(s,final,0,2)
+  assert.equal(s.winners.Plate,final.b)
+ }
+})

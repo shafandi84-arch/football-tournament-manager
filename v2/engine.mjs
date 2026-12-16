@@ -9,11 +9,12 @@ export function draw(ids,c){
  if(c.random)for(let i=teams.length-1;i>0;i--){
   const j=Math.floor(Math.random()*(i+1));[teams[i],teams[j]]=[teams[j],teams[i]]
  }
- if(!['league','groups','group_knockout'].includes(c.format)){
-  check(Number.isInteger(Math.log2(ids.length)),'Use 2, 4, 8, 16 or 32 teams')
+ if(!['league','groups','group_knockout','ranked_cups'].includes(c.format)){
+  check(['knockout','Cup','Plate','Bowl','Shield'].includes(c.format),'Invalid format')
  }else{
   const n=c.format==='league'?1:c.count
   check(integer(n,1,16)&&2*n<=teams.length&&(c.format!=='group_knockout'||Number.isInteger(Math.log2(n))),'Check group count')
+  if(c.format==='ranked_cups')check([2,4,8].includes(n)&&teams.length===4*n,'Use 2, 4 or 8 groups of exactly four teams')
   for(let i=0;i<n;i++)groups.push([])
   teams.forEach((id,i)=>groups[Math.floor(i/n)%2?n-1-i%n:i%n].push(id))
   const rings=groups.map(g=>g.length%2?[...g,null]:[...g])
@@ -70,19 +71,53 @@ export const winner=m=>m.status==='approved'?((m.x===m.y?m.pa>m.pb:m.x>m.y)?m.a:
 export function advance(s){
  const {matches,c}=s
  delete s.champion
+ delete s.winners
  if(matches.some(m=>m.status!=='approved'&&!(m.status==='cancelled'&&!m.round)))return
  const round=matches.at(-1)?.round||0
+ if(c.format==='ranked_cups'){
+  const cups=['Cup','Plate','Bowl','Shield'],tables=standings(s),n=matches.length
+  s.winners={}
+  for(const [rank,cup] of cups.entries()){
+   const prev=matches.filter(m=>m.cup===cup&&m.round===round&&!m.third)
+   if(round&&prev.length===1){s.winners[cup]=winner(prev[0]);continue}
+   const entrants=round?prev.map(winner):tables.map(t=>t[rank].id)
+   for(let i=0;i<entrants.length;i+=2)matches.push({a:entrants[i],b:entrants[i+1],cup,round:round+1})
+   if(c.third&&prev.length===2){
+    const [a,b]=prev.map(m=>winner(m)===m.a?m.b:m.a)
+    matches.push({a,b,cup,round:round+1,third:true})
+   }
+  }
+  if(s.winners.Cup)s.champion=s.winners.Cup
+  else place(s,n)
+  return
+ }
  let pool=s.teams,third
  if(round){
   const prev=matches.filter(m=>m.round===round&&!m.third)
-  if(prev.length===1){s.champion=winner(prev[0]);return}
-  pool=prev.map(winner)
-  if(c.third&&pool.length===2)third=prev.map(m=>winner(m)===m.a?m.b:m.a)
+  if(round===1&&s.byes?.length){
+   pool=[...s.byes,...prev.map(winner).reverse()]
+   const slots=[]
+   for(let i=0;i<pool.length/2;i++)slots.push(pool[i],pool[pool.length-1-i])
+   pool=slots
+  }else{
+   if(prev.length===1){s.champion=winner(prev[0]);return}
+   pool=prev.map(winner)
+  }
+  if(c.third&&prev.length===2&&pool.length===2)third=prev.map(m=>winner(m)===m.a?m.b:m.a)
  }else if(s.groups.length){
   const tables=standings(s)
   if(c.format==='league'){s.champion=tables[0][0].id;return}
   if(c.format==='groups')return
   pool=tables.flatMap((t,i)=>[t[0].id,tables[tables.length===1?0:i^1][1].id])
+ }
+ if(!round&&!s.groups.length){
+  const count=2**Math.ceil(Math.log2(pool.length))-pool.length
+  s.byes=pool.slice(0,count)
+  if(count){
+   const entrants=pool.slice(count)
+   pool=[]
+   for(let i=0;i<entrants.length/2;i++)pool.push(entrants[i],entrants[entrants.length-1-i])
+  }
  }
  const n=matches.length
  for(let i=0;i<pool.length;i+=2)matches.push({a:pool[i],b:pool[i+1],round:round+1})
@@ -92,7 +127,7 @@ export function advance(s){
 export function result(s,m,b,ref=false){
  check(m&&integer(b.x)&&integer(b.y)&&['scheduled','first','half','second','submitted','approved','postponed','cancelled'].includes(b.status))
  check(!ref&&m.status!=='approved'||ref&&!['submitted','approved'].includes(m.status)&&!['approved','cancelled','scheduled'].includes(b.status)||!ref&&m.status==='approved'&&b.status==='approved','Result locked')
- if(m.status==='approved'){
+ if(m.status==='approved'||m.status==='cancelled'){
   check(!s.matches.some(x=>x.round>m.round&&(x.status!=='scheduled'||x.events.length)),'Later round already started')
   s.matches=s.matches.filter(x=>x.round<=m.round)
  }

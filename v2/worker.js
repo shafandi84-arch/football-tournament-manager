@@ -44,14 +44,14 @@ async function operations(id,publicOnly=false){
  const s=data.schedule,settings=data.settings
  if(publicOnly){
   if(!settings.published)fail(404,'Private tournament')
-  const games=(s?.matches||[]).map(({a,b,g,round,third,time,pitch,status,x,y,pa,pb,walk,since})=>({a,b,g,round,third,time,pitch,status,x,y,pa,pb,walk,since}))
+  const games=(s?.matches||[]).map(({a,b,g,round,cup,third,time,pitch,status,x,y,pa,pb,walk,since})=>({a,b,g,round,cup,third,time,pitch,status,x,y,pa,pb,walk,since}))
   const {venue,rules,news,sponsor,primary,secondary,logo,banner,partner,contact,organizer}=settings
   const leaders={}
   for(const m of s?.matches||[])if(m.status==='approved')for(const e of m.events)if(e.type==='goal'){
    const k=e.team+' #'+e.jersey
    leaders[k]??={team:e.team,jersey:e.jersey,goals:0};leaders[k].goals++
   }
-  return reply({name:row.name,category:row.category,teams,settings:{venue,rules,news,sponsor,primary,secondary,logo,banner,partner,contact,organizer},matches:games,tables:s?standings(s):[],champion:s?.champion,leaders:Object.values(leaders).sort((a,b)=>b.goals-a.goals)})
+  return reply({name:row.name,category:row.category,teams,settings:{venue,rules,news,sponsor,primary,secondary,logo,banner,partner,contact,organizer},matches:games,tables:s?standings(s):[],champion:s?.champion,winners:s?.winners,byes:s?.byes,leaders:Object.values(leaders).sort((a,b)=>b.goals-a.goals)})
  }
  scope(id)
  const ref=role==='referee'
@@ -80,7 +80,7 @@ async function operations(id,publicOnly=false){
   batch.push(db.prepare('UPDATE tournaments SET name=?,category=? WHERE id=?').bind(clean(b.name),clean(b.category),id))
  }else if(a==='generate'){
   check(!s||b.confirm===true&&s.matches.every(x=>x.status==='scheduled'&&!x.events.length),'Schedule locked')
-  check(['group_knockout','groups','league','knockout','Cup','Plate','Bowl','Shield'].includes(b.format)&&integer(b.win)&&integer(b.draw))
+  check(['ranked_cups','group_knockout','groups','league','knockout','Cup','Plate','Bowl','Shield'].includes(b.format)&&integer(b.win)&&integer(b.draw))
   let ids=teams.map(t=>t.id)
   if(b.seeds?.length){check(Array.isArray(b.seeds)&&b.seeds.length===ids.length&&b.seeds.every(t=>ids.includes(t)));ids=b.seeds}
   const {duration,rest,pitches,count,win,draw,format}=b

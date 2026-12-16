@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fan Zone · Football Tournament Pro</title><link rel="stylesheet" href="pro.css"><main><header id="hero">Loading…</header><nav></nav><div id="feed"></div><footer><button id="lang">BM / EN</button><button id="screen">Full screen</button><button id="share">Copy link</button><label>Refresh (s)<input id="interval" min="30" max="600" type="number" value="90"></label><a href="https://football-tournament-api.shafandi84.workers.dev/app/">Staff login</a></footer></main>
 <script type="module">
 import {demo} from './demo.mjs'
-import {esc,brand,grid,fixtures,ranking,nameOf} from './view.mjs'
+import {esc,brand,grid,fixtures,ranking,nameOf,honors} from './view.mjs'
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),id=q.get('id'),tv=q.has('tv'),nav=document.querySelector('nav')
 let ms=q.get('lang')==='ms',d,index=0,next=0,filter=''
 document.body.classList.toggle('stadium',tv)
@@ -44,6 +44,7 @@ function show(){
  if(index===1)feed.innerHTML=ranking(tables,teams)
  if(index===2||index===4){
   feed.innerHTML='<section><label>Team<select id="filter"></select></label>'+fixtures(matches.filter(m=>index===4||m.round),teams)+'</section>'
+  if(index===2)feed.insertAdjacentHTML('afterbegin',honors(d,teams,ms))
   $('filter').replaceChildren(new Option(tr('All'),''),...teams.map(t=>new Option(t.name,t.id)));$('filter').value=filter;$('filter').onchange=e=>{filter=e.target.value;show()}
  }
  if(index===4){

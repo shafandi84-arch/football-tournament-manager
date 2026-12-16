@@ -42,7 +42,7 @@ $("xlsxExport").onclick=run(()=>excel($("kind").value==="teams"?teams:players.ma
 $("import").onclick=run(async()=>{const f=$("file").files[0];if(!f||f.size>1000000)throw Error("Select a file under 1 MB");let rows;if(f.name.toLowerCase().endsWith(".xlsx")){if(!globalThis.XLSX)throw Error("Excel library unavailable");const book=XLSX.read(await f.arrayBuffer(),{type:"array",sheetRows:1002});rows=XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]],{defval:""});if(!rows.every(r=>columns().every(c=>Object.hasOwn(r,c))))throw Error("Use template headers")}else if(f.name.toLowerCase().endsWith(".csv"))rows=parse(await f.text());else throw Error("Select CSV or XLSX");if(!rows.length||rows.length>1000)throw Error("Select 1–1000 rows");const target=path(),kind=$("kind").value;let saved=0;try{for(let i=0;i<rows.length;i+=50){await api(target+"/import",{kind,rows:rows.slice(i,i+50)});saved+=Math.min(50,rows.length-i);msg("Imported "+saved+"/"+rows.length)}}catch(e){throw Error(saved+" rows saved; stopped: "+e.message)}finally{await refresh()}});
 
 import {demo} from './demo.mjs'
-import {esc,grid,finance,fixtures,fixtureRows,ranking,nameOf,score,stage,when,brand,palette} from './view.mjs'
+import {esc,grid,finance,fixtures,fixtureRows,ranking,nameOf,score,stage,when,brand,palette,honors} from './view.mjs'
 const demoMode=new URLSearchParams(location.search).has('demo')
 const desk=$('desk'),nav=$('tabs'),sections=Array.from($('app').querySelectorAll('section'))
 let current=0,ops={},selected=0,ms=false,filter='',matchIndex=0
@@ -139,6 +139,7 @@ function renderDesk(){
  }
  if(current===0&&!demoMode)h+=button('json','Export private tournament JSON')
  if(current===0)h+='<div class="grid">'+stat(ms?'Pasukan':'Teams',ts.length)+stat(ms?'Pemain':'Players',players.length)+stat(ms?'Keputusan':'Results',done+' / '+all.length)+stat(ms?'Juara':'Champion',teamName(ops.schedule?.champion))+'</div><progress value="'+done+'" max="'+(all.length||1)+'"></progress>'+ranking(ops.tables||[],teams)+fixtures(all.filter(m=>m.status!=='approved').slice(0,6),teams)
+ if(current===0||current===3)h+=honors(ops.schedule,teams,ms)
  if(current===1||current===11){
  const branding=current===11
  h+=panel('settings',branding?['logo','organizer','partner','banner'].map(k=>field(k,k+' HTTPS URL',s[k],'url')).join('')+field('primary','Accent',s.primary||'#baff55','color')+field('secondary','Panel',s.secondary||'#14273a','color')+field('sponsor','Sponsor',s.sponsor)+field('contact','Public contact',s.contact):field('name','Name',t.name)+field('category','Category',t.category)+select('status',['draft','open','live','closed','archived'],s.status)+field('deadline','Registration deadline',s.deadline?local(s.deadline):'','datetime-local')+field('venue','Venue',s.venue)+field('news','Announcement',s.news)+field('rules','Rules',s.rules)+number('fee',s.fee,'Fee (sen)')+tick('published',s.published,'Publish team names, results, jersey rankings and branding'))
@@ -146,7 +147,7 @@ function renderDesk(){
  if(current===2)h+='<p>Team managers can edit their assigned roster until registration closes.</p>'
  if(current===3){
  const c=ops.schedule?.c||{}
- h+=panel('generate',select('format',['group_knockout','league','groups','knockout','Cup','Plate','Bowl','Shield'],c.format||t.format)+number('count',c.count||4,'Groups')+number('pitches',c.pitches||2)+number('duration',c.duration||20,'Minutes')+number('rest',c.rest??10,'Rest (min)')+number('win',c.win??3)+number('draw',c.draw??1)+select('tie',['gd','wins'],c.tie)+field('start','Kickoff',local(c.start||Date.now()),'datetime-local','required')+tick('third',c.third,'Third place')+tick('random',false,'Random draw')+field('order','Seed numbers',ts.map((_,i)=>i+1).join(',')),'Generate')+'<p>'+ts.map((t,i)=>(i+1)+' '+esc(t.name)).join(' · ')+'</p>'+button('print','Print / PDF')+button('fixtureFile','Fixtures XLSX')+fixtures(all,teams)
+ h+=panel('generate',select('format',['group_knockout',['ranked_cups',ms?'Empat piala mengikut kedudukan':'Ranked cups · 4 teams per group'],'league','groups','knockout','Cup','Plate','Bowl','Shield'],c.format||t.format)+number('count',c.count||4,'Groups')+number('pitches',c.pitches||2)+number('duration',c.duration||20,'Minutes')+number('rest',c.rest??10,'Rest (min)')+number('win',c.win??3)+number('draw',c.draw??1)+select('tie',['gd','wins'],c.tie)+field('start','Kickoff',local(c.start||Date.now()),'datetime-local','required')+tick('third',c.third,'Third place')+tick('random',false,'Random draw')+field('order','Seed numbers',ts.map((_,i)=>i+1).join(',')),'Generate')+'<p>'+ts.map((t,i)=>(i+1)+' '+esc(t.name)).join(' · ')+'</p>'+button('print','Print / PDF')+button('fixtureFile','Fixtures XLSX')+fixtures(all,teams)
  }
  if(current===4){
  if(!all[matchIndex])matchIndex=0
@@ -206,7 +207,7 @@ function renderDesk(){
  if(current===8){
  const paint=()=>{
  const kind=desk.querySelector('[name=graphic]').value,start=(+desk.querySelector('[name=page]').value-1)*10
- const rows={Announcement:[s.news],Fixtures:fixtureRows(all,teams).map(r=>r.slice(0,6).join('  ')),Results:all.filter(m=>m.status==='approved').map(m=>teamName(m.a)+'   '+score(m)+'   '+teamName(m.b)),Standings:ops.tables.flatMap((g,i)=>g.map(r=>String.fromCharCode(65+i)+'    '+teamName(r.id)+'    '+r.pts+' pts    GD '+r.gd)),Knockout:fixtureRows(all.filter(m=>m.round),teams).map(r=>r.slice(0,6).join('  ')),Awards:ops.awards.map(a=>a.title+' · '+a.recipient),Champion:[teamName(ops.schedule?.champion)],Sponsor:[s.sponsor]}[kind].slice(start,start+10)
+ const rows={Announcement:[s.news],Fixtures:fixtureRows(all,teams).map(r=>r.slice(0,6).join('  ')),Results:all.filter(m=>m.status==='approved').map(m=>teamName(m.a)+'   '+score(m)+'   '+teamName(m.b)),Standings:ops.tables.flatMap((g,i)=>g.map(r=>String.fromCharCode(65+i)+'    '+teamName(r.id)+'    '+r.pts+' pts    GD '+r.gd)),Knockout:fixtureRows(all.filter(m=>m.round),teams).map(r=>r.slice(0,6).join('  ')),Awards:ops.awards.map(a=>a.title+' · '+a.recipient),Champion:ops.schedule?.winners?.Cup?Object.entries(ops.schedule.winners).map(([k,t])=>k+'   '+teamName(t)):ops.schedule?.champion?[teamName(ops.schedule.champion)]:[],Sponsor:[s.sponsor]}[kind].slice(start,start+10)
  const canvas=$('preview')
  canvas.hidden=!rows[0]||start<0
  $('poster').disabled=canvas.hidden
