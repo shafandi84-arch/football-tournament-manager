@@ -30,7 +30,7 @@ Isolated test suites use synthetic data and local Miniflare on GitHub Actions. N
 
 Runs 22–24 failed the bulk print check. The test explicitly forced screen media. After isolating the print layout and selecting print media at PDF generation, pdf-lib counted exactly 16 pages. PASS isolated browser, engine sweep, fictional cup, corrections, scheduling and Worker API. No live stress test, live customer sign-in or database rollback.
 
-**Resume here** — Phase 7/8 pilot acceptance. First test full D1 backup and recovery in a disposable isolated database, including accounts, team rosters and licences beyond the tested operations snapshot. Next review external branding, all print/media templates and TV rotation, finish remaining BM strings and assess capacity before customer onboarding. Founder details still unconfirmed. See HANDOVER.md.
+**Recovery drill IN PROGRESS** — Phase 7/8 pilot acceptance. First test full D1 backup and recovery in a disposable isolated database, including accounts, team rosters and licences beyond the tested operations snapshot. Next review external branding, all print/media templates and TV rotation, finish remaining BM strings and assess capacity before customer onboarding. Founder details still unconfirmed. See HANDOVER.md.
 
 ## Prior releases
 

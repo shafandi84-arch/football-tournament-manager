@@ -1,3 +1,4 @@
+import {drill} from './recovery-drill.mjs'
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Miniflare} from 'miniflare';
@@ -112,6 +113,7 @@ test('isolated Phase 1 integration',async()=>{
  const race=await Promise.all(['one','two'].map(title=>call(p+'/ops',{action:'award',version,title,recipient:'Test'},root)))
  assert.equal(race.filter(x=>x.status===200).length,1)
  console.log('PASS suspension, unpublish, resume and concurrent write protection')
+ await drill(db,{path:p,secret,previous:manager,other:b,referee:credentials})
  const attempts=await Promise.all(Array.from({length:15},()=>call('/admin/login',{},'wrong','192.0.2.99')));
  assert.equal(attempts.filter(x=>x.status===401).length,10);
  assert.equal(attempts.filter(x=>x.status===429).length,5);
