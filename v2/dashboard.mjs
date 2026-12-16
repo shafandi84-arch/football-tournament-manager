@@ -179,8 +179,21 @@ function renderDesk(){
  h+=ops.awards.map(a=>certificate(t,a)).join('')
  }
  if(current===1&&s.published)h+=button('private','Unpublish now')
+ if(current===12&&ops.usage){
+ const u=ops.usage
+ h+='<article><b>'+(ms?'Penggunaan data operasi':'Operations storage')+'</b><p>'+u.chars.toLocaleString()+' / '+u.limit.toLocaleString()+' '+(ms?'aksara':'characters')+'</p><progress value="'+u.chars+'" max="'+u.limit+'"></progress>'
+ if(u.rows!=null)h+='<p>'+(ms?'Baris D1 bagi satu paparan awam':'D1 rows for one public refresh')+' · '+u.rows+'</p><label>'+(ms?'Paparan serentak':'Concurrent displays')+'<input type="number" min="1" max="10000" value="25" id="displays"></label><output id="forecast"></output>'
+ h+='</article>'
+ }
  if(current===12)h+='<div class="grid">'+stat('Tournaments',tournaments.length)+stat('Active licences',tournaments.filter(x=>!x.revoked&&!x.paused&&Date.parse(x.expires_at)>Date.now()).length)+stat('Accounts',Math.max(0,$('accountList').rows.length-1))+'</div>'+grid(['Tournament','Expiry','State'],tournaments.map(x=>[x.name,x.expires_at,!x.expires_at?'Pending':x.revoked?'Revoked':x.paused?'Suspended':Date.parse(x.expires_at)<=Date.now()?'Expired':'Active']))+'<p>One tournament per organizer account. Licence controls below.</p>'+button('backup','Snapshot operations')+button('restore','Restore operations')+button('json','Export tournament JSON')+grid(['Date','Actor','Action'],ops.audit.map(r=>[r.created_at,r.actor,r.action]))
  desk.innerHTML=h
+ if($('displays')){
+ const forecast=()=>{
+ const requests=Math.min(10000,Math.max(1,Math.round(+$('displays').value)||1))*320
+ $('forecast').textContent=(ms?'Anggaran 8 jam, sela 90 saat · ':'8h estimate at 90s · ')+requests.toLocaleString()+(ms?' permintaan · ':' requests · ')+(requests*ops.usage.rows).toLocaleString()+(ms?' baris dibaca':' rows read')
+ }
+ $('displays').oninput=forecast;forecast()
+ }
  if(demoMode)desk.querySelectorAll('form button').forEach(b=>b.disabled=true)
  if($('qr')&&globalThis.qrcode){const q=qrcode(0,'M');q.addData(link(current===7));q.make();$('qr').innerHTML=q.createImgTag(5,20);$('qr').firstChild.style.maxHeight='none'}
  if(current===5){

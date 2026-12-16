@@ -22,6 +22,11 @@ if(req.method==='GET'&&path.startsWith('/app/')){
 if(req.method==="GET"&&["/qrcode.js","/xlsx.full.min.js","/SheetJS-LICENSE.txt"].includes(path))return env.ASSETS.fetch(req);
 if(path==="/"&&req.method==="GET"){await env.DB.prepare("SELECT 1 AS ok").first();return reply({status:"online",application:"Football Tournament Pro",version:"3.0",commit:env.RELEASE,database:"connected"});}
 const db=env.DB;
+const pub=path.match(/^\/public\/([a-zA-Z0-9-]+)$/)
+if(pub&&req.method==='GET'){
+ try{return await operations(pub[1],true)}
+ catch(e){if(/no such table: operations/.test(e.message))fail(404,'Private tournament');throw e}
+}
 await db.batch([
 db.prepare("CREATE TABLE IF NOT EXISTS operations(id TEXT PRIMARY KEY REFERENCES tournaments(id),version INTEGER NOT NULL CHECK(version>0),data TEXT NOT NULL)"),
 db.prepare("CREATE TABLE IF NOT EXISTS snapshots(id TEXT PRIMARY KEY REFERENCES tournaments(id),version INTEGER NOT NULL,data TEXT NOT NULL)"),
@@ -35,12 +40,17 @@ const hash=async s=>hex(await digest(s));
 async function passwordHash(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);return hex(new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode(salt),iterations:100000},key,256)));}
 async function body(){const raw=await req.text();if(raw.length>65536)fail(413,"Request too large");try{const b=JSON.parse(raw);if(!b||typeof b!=="object"||Array.isArray(b))throw Error();return b}catch{fail(400,"Invalid JSON");}}
 async function operations(id,publicOnly=false){
- const row=await db.prepare('SELECT * FROM tournaments WHERE id=?').bind(id).first()
- if(!row)fail(404,'Unknown tournament')
- const record=await db.prepare('SELECT version,data FROM operations WHERE id=?').bind(id).first()
+ if(!publicOnly)scope(id)
+ const reads=await db.batch([
+  db.prepare('SELECT name,category FROM tournaments WHERE id=?').bind(id),
+  db.prepare('SELECT version,data FROM operations WHERE id=?').bind(id),
+  db.prepare("SELECT id,name FROM teams WHERE tournament_id=? AND status='approved' ORDER BY name").bind(id)
+ ])
+ const row=reads[0].results[0],record=reads[1].results[0]
+ if(!row)fail(404,publicOnly?'Private tournament':'Unknown tournament')
  const version=record?.version||0
  let data=record?JSON.parse(record.data):{settings:{status:'draft',fee:0},ledger:[],profiles:{},awards:[]}
- const teams=(await db.prepare("SELECT id,name FROM teams WHERE tournament_id=? AND status='approved' ORDER BY name").bind(id).all()).results
+ const teams=reads[2].results
  const s=data.schedule,settings=data.settings
  if(publicOnly){
   if(!settings.published)fail(404,'Private tournament')
@@ -53,13 +63,13 @@ async function operations(id,publicOnly=false){
   }
   return reply({name:row.name,category:row.category,teams,settings:{venue,rules,news,sponsor,primary,secondary,logo,banner,partner,contact,organizer},matches:games,tables:s?standings(s):[],champion:s?.champion,winners:s?.winners,byes:s?.byes,leaders:Object.values(leaders).sort((a,b)=>b.goals-a.goals)})
  }
- scope(id)
  const ref=role==='referee'
  if(!ref&&!superAdmin&&role!=='organizer')fail(403,'Staff only')
  if(req.method==='GET'){
   if(ref)return reply({version,teams:teams.filter(t=>s?.matches.some(m=>m.ref===session.account_id&&[m.a,m.b].includes(t.id))),matches:(s?.matches||[]).map((m,i)=>({...m,i})).filter(m=>m.ref===session.account_id)})
   const refs=(await db.prepare("SELECT id,username FROM accounts WHERE role='referee' AND tournament_id=?").bind(id).all()).results
-  return reply({version,...data,refs,tables:s?standings(s):[],audit:superAdmin?(await db.prepare('SELECT * FROM audit_log WHERE tournament_id=? ORDER BY id DESC LIMIT 100').bind(id).all()).results:[]})
+  const usage=superAdmin?{chars:record?.data.length||0,limit:350000,rows:reads.every(r=>Number.isFinite(r.meta?.rows_read))?reads.reduce((n,r)=>n+r.meta.rows_read,0):null}:undefined
+  return reply({version,...data,usage,refs,tables:s?standings(s):[],audit:superAdmin?(await db.prepare('SELECT * FROM audit_log WHERE tournament_id=? ORDER BY id DESC LIMIT 100').bind(id).all()).results:[]})
  }
  if(req.method!=='POST')fail(405,'POST required')
  const b=await body()
@@ -129,8 +139,7 @@ async function operations(id,publicOnly=false){
  return reply({version:version+1})
 }
 
-const pub=path.match(/^\/public\/([a-zA-Z0-9-]+)$/)
-if(pub&&req.method==='GET')return await operations(pub[1],true)
+
 if(path==="/admin/login"&&req.method==="POST"){
 let account=null;
 const ipkey=await hash("login:"+ (req.headers.get("CF-Connecting-IP")||"unknown"));const now=Date.now();

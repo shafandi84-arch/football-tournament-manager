@@ -30,6 +30,8 @@ Isolated test suites use synthetic data and local Miniflare on GitHub Actions. N
 
 Runs 22–24 failed the bulk print check. The test explicitly forced screen media. After isolating the print layout and selecting print media at PDF generation, pdf-lib counted exactly 16 pages. PASS isolated browser, engine sweep, fictional cup, corrections, scheduling and Worker API. No live stress test, live customer sign-in or database rollback.
 
+**Run 30 VERIFIED** 7cea9b354b81529b0434e3a063a2d6717a8b4100, Actions 49873296306. PASS 7/7 signed reversals, CSV, referee and public score states. Run 29 used a private test tournament when expecting public results, fixed by testing all states. Next measure fan reads and verify 40 fixtures end-to-end.
+
 **Run 28 VERIFIED** c0c54990a373b4633b0aa2f44088de659f817aa0, Actions 49872901738 PASS 7/7 with 2–32 team knockout byes and four ranked brackets. Next verify referee labels, publication and finance corrections.
 
 **Run 27 VERIFIED** e08b18784014468d97e93e24a3e719da7cb5028c, Actions 49872517726. PASS six suites including distinct 1200px graphic previews and matching downloads, tablet, branding and six timed stadium transitions. Scheduling byes and ranked brackets IN PROGRESS.

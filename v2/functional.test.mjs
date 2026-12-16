@@ -135,6 +135,24 @@ test('isolated Phase 1 integration',async()=>{
  const race=await Promise.all(['one','two'].map(title=>call(p+'/ops',{action:'award',version,title,recipient:'Test'},root)))
  assert.equal(race.filter(x=>x.status===200).length,1)
  console.log('PASS suspension, unpublish, resume and concurrent write protection')
+ const cup='/admin/tournaments/'+b
+ await ok(cup+'/licence',{expires_at:'2099-01-01',revoked:false},root)
+ await ok(cup+'/import',{kind:'teams',rows:Array.from({length:16},(_,i)=>({name:'Junior '+i,manager:'Private manager'}))},root)
+ for(const team of await ok(cup+'/teams',undefined,root))await ok(cup+'/approval',{team_id:team.id,status:'approved'},root)
+ let rev=0
+ const cupWrite=async obj=>{rev=(await ok(cup+'/ops',{...obj,version:rev},root)).version}
+ await cupWrite({...config,name:'Junior Finals',published:true,action:'settings'})
+ await cupWrite({action:'generate',format:'ranked_cups',count:4,pitches:4,duration:20,rest:5,start:'2027-04-12',third:true,win:3,draw:1})
+ for(let i=0;i<40;i++)await cupWrite({action:'result',i,status:'approved',x:2,y:1})
+ const board=await ok('/public/'+b)
+ assert.equal(board.matches.length,40)
+ assert.equal(new Set(Object.values(board.winners)).size,4)
+ assert.equal(board.champion,board.winners.Cup)
+ assert.ok(!board.usage&&!JSON.stringify(board).includes('Private manager'))
+ const metrics=(await ok(cup+'/ops',undefined,root)).usage
+ assert.ok(metrics.chars>0&&metrics.chars<metrics.limit)
+ assert.equal((await ok(p+'/ops',undefined,staff)).usage,undefined)
+ console.log('PASS end-to-end four cups, 40 fixtures, private admin metrics',metrics)
  await drill(db,{path:p,secret,previous:manager,other:b,referee:credentials})
  const attempts=await Promise.all(Array.from({length:15},()=>call('/admin/login',{},'wrong','192.0.2.99')));
  assert.equal(attempts.filter(x=>x.status===401).length,10);

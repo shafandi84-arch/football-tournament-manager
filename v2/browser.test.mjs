@@ -81,6 +81,11 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  await p.waitForSelector('#brand h2:text("Browser Cup")')
  await p.click('[data-page="12"]')
  await p.waitForSelector('#backup')
+ await p.waitForSelector('#desk progress')
+ if(await p.locator('#displays').count()){
+  await p.fill('#displays','50')
+  assert.match(await p.locator('#forecast').textContent(),/16,?000/)
+ }
  await p.fill('#renew [name=expiry]','2099-01-01T12:00')
  await p.click('#renew button:first-of-type')
  await p.locator('#licence').filter({hasText:'2099'}).waitFor()
