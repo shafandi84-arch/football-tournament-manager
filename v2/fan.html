@@ -12,7 +12,7 @@ function show(){
  nav.innerHTML=tabs.map((n,i)=>'<button class="'+(i===index?'active':'')+'">'+n+'</button>').join('')
  Array.from(nav.children).forEach((b,i)=>b.onclick=()=>{index=i;filter='';show()})
  const matches=all.filter(m=>!filter||[m.a,m.b].includes(filter)).sort((a,b)=>a.time-b.time)
- const list=xs=>fixtures(xs,teams)
+ const list=xs=>fixtures(tv?xs.slice(0,6):xs,teams)
  const date=t=>new Date(t+28800000).toISOString().slice(0,10)
  const leaders=d.leaders||[]
  if(!d.leaders){
@@ -24,11 +24,27 @@ function show(){
   leaders.sort((a,b)=>b.goals-a.goals)
  }
  const feed=$('feed')
- if(index===0)feed.innerHTML='<section><h2>Live</h2>'+list(matches.filter(m=>['first','half','second'].includes(m.status)))+'<h2>Today · MYT</h2>'+list(matches.filter(m=>date(m.time)===date(Date.now())))+'<h2>Upcoming</h2>'+list(matches.filter(m=>['scheduled','postponed'].includes(m.status)))+'<h2>Results</h2>'+list(matches.filter(m=>m.status==='approved').reverse().slice(0,tv?5:500))+'</section>'
+ if(index===0&&tv){
+ const live=matches.filter(m=>['first','half','second'].includes(m.status))
+ const nextGames=matches.filter(m=>m.status==='scheduled')
+ feed.innerHTML='<section><h2>Matchday</h2>'+list(live.length?live:nextGames.length?nextGames:matches.filter(m=>m.status==='approved').reverse())+'</section>'
+ }else if(index===0)feed.innerHTML='<section><h2>Live</h2>'+list(matches.filter(m=>['first','half','second'].includes(m.status)))+'<h2>Today · MYT</h2>'+list(matches.filter(m=>date(m.time)===date(Date.now())))+'<h2>Upcoming</h2>'+list(matches.filter(m=>['scheduled','postponed'].includes(m.status)))+'<h2>Results</h2>'+list(matches.filter(m=>m.status==='approved').reverse().slice(0,tv?5:500))+'</section>'
  if(index===1)feed.innerHTML=ranking(tables,teams)
  if(index===2||index===4){
-  feed.innerHTML='<section><label>Team<select id="filter"></select></label>'+list(matches.filter(m=>index===4||m.round))+'</section>'
+  feed.innerHTML='<section><label>Team<select id="filter"></select></label>'+fixtures(matches.filter(m=>index===4||m.round),teams)+'</section>'
   $('filter').replaceChildren(new Option('All',''),...teams.map(t=>new Option(t.name,t.id)));$('filter').value=filter;$('filter').onchange=e=>{filter=e.target.value;show()}
+ }
+ if(index===4){
+   const card=document.createElement('article')
+   const summary=teams.filter(t=>!filter||t.id===filter).map(t=>{
+    const results=all.filter(m=>m.status==='approved'&&[m.a,m.b].includes(t.id))
+    const goals=results.reduce((n,m)=>n+(m.a===t.id?m.x:m.y),0)
+    const against=results.reduce((n,m)=>n+(m.a===t.id?m.y:m.x),0)
+    const wins=results.filter(m=>(m.a===t.id?1:-1)*(m.x===m.y&&m.round?m.pa-m.pb:m.x-m.y)>0).length
+    return [t.name,results.length,wins,goals,against,goals-against]
+   })
+   card.innerHTML=grid(['Team','Played','Won','GF','GA','GD'],summary)
+   feed.querySelector('label').after(card)
  }
  if(index===3)feed.innerHTML='<section>'+grid(['Team','No.','Goals'],leaders.map(r=>[name(r.team),r.jersey,r.goals]))+'</section>'
  if(index===5)feed.innerHTML='<section><h2>Rules</h2>'+esc(s.rules)+'<p>'+esc(s.contact)+'</p></section>'

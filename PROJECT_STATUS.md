@@ -25,7 +25,9 @@ Status applies to the listed coverage only. Frontend and backend integration are
 Isolated test suites use synthetic data and local Miniflare on GitHub Actions. No production load or authentication stress tests. No customer credentials in the repo. Live capacity NOT TESTED. Partial BM translation. Do not treat successful tests as proof of every module. See HANDOVER.md for free-tier limits and backup scope. Preserve run history below.
 
 
-Latest verified release c8105507257b4f3e4334ecfe748ada842fd5a57f, Run [18](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49861579435). PASS 5/5 including browser licence activation, team approval, schedule generation, result approval and fee entry. Verified SHA, D1 and assets. Run 17 selector targeted hidden stats, corrected in 18. Synthetic sweep passed outside CI, now added to Actions. Next verify responsive grid and expanded suite.
+Latest verified release 2f93aa4a2eb310f5912c1388a2e40437b033b4a4, Run [19](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49861924724). PASS 6/6 including 392 synthetic draws and 32,500 fixtures, desktop KPI row and mobile layout. Worker SHA, assets and D1 verified. Next verify CSV downloads, archive, deadlines and organizer boundaries.
+
+Previous release c8105507257b4f3e4334ecfe748ada842fd5a57f, Run [18](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49861579435). PASS 5/5 including browser licence activation, team approval, schedule generation, result approval and fee entry. Verified SHA, D1 and assets. Run 17 selector targeted hidden stats, corrected in 18. Synthetic sweep passed outside CI, now added to Actions. Next verify responsive grid and expanded suite.
 
 ## Historical run notes
 # Football Tournament Pro | V3

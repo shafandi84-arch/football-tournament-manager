@@ -50,6 +50,22 @@ test('isolated Phase 1 integration',async()=>{
  let version=0;
  const write=async(action,fields={},who=root)=>{const data=await ok(p+'/ops',{version,action,...fields},who);version=data.version};
  await write('settings',{status:'open',name:'Test',category:'U12',published:true,fee:10000});
+ const config={status:'open',name:'Test',category:'U12',published:false,fee:10000}
+ await write('settings',{...config,deadline:'2001-01-01'})
+ assert.equal((await call(p+'/players',{team_id:team,name:'Closed',jersey:9},manager)).status,403)
+ await write('settings',{...config,status:'archived'})
+ assert.equal((await call(p+'/approval',{team_id:team,status:'rejected'},root)).status,403)
+ await write('settings',config)
+ const org={username:'lead',password:'dummy-lead-123456789'}
+ await ok('/admin/accounts',{...org,role:'organizer',tournament_id:a},root)
+ const staff=(await ok('/admin/login',org)).token
+ assert.equal((await call(p+'/licence',{paused:true},staff)).status,403)
+ assert.equal((await call('/admin/tournaments/'+b+'/ops',undefined,staff)).status,403)
+ assert.equal((await call('/admin/accounts',undefined,staff)).status,403)
+ assert.equal((await call(p+'/ops',{action:'restore',version},staff)).status,403)
+ assert.deepEqual((await ok(p+'/ops',undefined,staff)).audit,[])
+ await write('settings',{...config,venue:'Test field'},staff)
+ console.log('PASS deadline, archive, named organizer controls, private audit and recovery')
  await write('generate',{format:'league',duration:10,rest:5,pitches:1,win:3,draw:1,start:'2027-01-01'});
  assert.equal((await call(p+'/ops',{action:'result',version,i:0},ref)).status,403);
  assert.equal((await call(p+'/ops',undefined,manager)).status,403);

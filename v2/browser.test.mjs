@@ -66,6 +66,18 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  await p.locator('#teams tr').filter({hasText:name}).getByRole('button',{name:'approved'}).click()
  await p.locator('#teams tr').filter({hasText:name}).locator('td:nth-child(3)').filter({hasText:'approved'}).waitFor()
  }
+ await p.selectOption('#kind','players')
+ await p.setInputFiles('#file',{name:'players.csv',mimeType:'text/csv',buffer:Buffer.from('team,name,jersey,position\\nA Team,"Test, Player",12,GK\\n'.replaceAll('\\n','\n'))})
+ await p.click('#import')
+ await p.locator('#players').getByText('Test, Player',{exact:true}).waitFor()
+ for(const selector of ['#export','#xlsxExport','#template','#xlsxTemplate']){
+ const download=p.waitForEvent('download')
+ await p.click(selector)
+ const file=await download
+ assert.equal(await file.failure(),null)
+ if(selector==='#export')assert.match((await readFile(await file.path(),'utf8')),/"Test, Player"/)
+ }
+ console.log('PASS quoted CSV import, CSV and Excel exports and registration templates')
  await p.click('[data-page="3"]')
  await p.selectOption('[name=format]:visible','league')
  await p.click('form[data-action=generate] button')
@@ -85,6 +97,9 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  await p.goto(host+'fan.html?demo&tv=1')
  await p.getByText('Knockout',{exact:true}).click()
  assert.equal(await p.locator('tbody tr').count(),7)
+ await p.getByRole('button',{name:'Teams',exact:true}).click()
+ await p.selectOption('#filter','t0')
+ assert.equal(await p.locator('article tbody tr').count(),1)
  assert.deepEqual(errors,[])
  }finally{await browser.close();await mf.dispose()}
 })
