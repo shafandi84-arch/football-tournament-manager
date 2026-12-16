@@ -5,3 +5,5 @@ Overview, scheduling, match centre, players, fan zone, stadium, media, finance, 
 
 Verified Worker and Pages deployment 61a773c048af017205cf35c136ed66d648f7c6d9 (API #9 49858503772, Pages #18). PASS isolated XLSX 1000 rows, concurrent and distributed login limits, roles, duplicate and expiry, Worker SHA, database and both Excel assets.
 Phase 2 engine TESTED in JS for 16 teams, corrections, penalties, walkover and third place. Operations API and additional integration tests IN PROGRESS. UI wiring pending.
+
+Run 10 FAIL schedule endpoint, fixed in 03a4879a13739651f669e44738f3eab17aa84f81. Run 11 PASS all 3 tests including operations and privacy. Deploy command succeeded but immediate SHA/DB check FAIL. Retrying propagation with same strict check. Phase 3 public matchday, stadium and fictional demo integrated. Staff controls pending.

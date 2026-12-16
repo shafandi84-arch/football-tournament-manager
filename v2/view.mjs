@@ -1,0 +1,23 @@
+export const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+export const grid=(heads,rows)=>rows.length?'<div class="scroll"><table><thead><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p>Nothing here yet · Belum ada rekod</p>'
+export const nameOf=(teams,id)=>teams.find(t=>t.id===id)?.name||'—'
+export const when=t=>new Date(t).toLocaleString('en-MY',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})
+export const stage=m=>m.third?'3rd':m.round?'KO '+m.round:String.fromCharCode(65+m.g)
+export const score=m=>m.x==null?'vs':m.x+' – '+m.y+(m.walk?' WO':m.x===m.y&&m.round&&m.pa!==m.pb?' ('+m.pa+'–'+m.pb+')':'')
+export const fixtureRows=(matches,teams)=>matches.map(m=>[stage(m),when(m.time),m.pitch,nameOf(teams,m.a),score(m),nameOf(teams,m.b),m.status])
+export const fixtures=(matches,teams)=>grid(['Stage','MYT','Pitch','Home','Score','Away','Status'],fixtureRows(matches,teams))
+export const ranking=(tables,teams)=>'<div class="grid">'+tables.map((rows,i)=>'<article><b>GROUP '+String.fromCharCode(65+i)+'</b>'+grid(['Team','P','W','D','L','GF','GA','GD','Pts'],rows.map(r=>[nameOf(teams,r.id),r.p,r.w,r.d,r.l,r.gf,r.ga,r.gd,r.pts]))+'</article>').join('')+'</div>'
+export function brand(s){
+ for(const [k,v] of [['--accent',s.primary],['--panel',s.secondary]])document.documentElement.style.setProperty(k,/^#[0-9a-f]{6}$/i.test(v)?v:'')
+ return [s.logo,s.organizer,s.banner,s.partner].filter(v=>/^https:\/\//.test(v)).map(v=>'<img referrerpolicy="no-referrer" alt="Event branding" src="'+esc(v)+'">').join('')
+}
+export function finance(ledger,teams,fee){
+ let income=0,expenses=0
+ const paid=new Map()
+ for(const e of ledger){
+  if(e.kind==='expense')expenses+=e.amount
+  else income+=e.amount
+  if(e.kind==='fee')paid.set(e.team,(paid.get(e.team)||0)+e.amount)
+ }
+ return {income,expenses,net:income-expenses,balances:teams.map(t=>[t.name,paid.get(t.id)||0,Math.max(0,fee-(paid.get(t.id)||0))])}
+}

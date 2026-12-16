@@ -31,3 +31,14 @@ test('walkover, correction, third place and referee restrictions',()=>{
  assert.equal(s.matches[2].a,ids[0])
  assert.equal(s.matches[3].third,true)
 })
+import {demo} from './demo.mjs'
+import {finance} from './view.mjs'
+test('fictional cup and RM ledger',()=>{
+ const d=demo()
+ assert.equal(d.players.length,144)
+ assert.equal(d.matches.length,31)
+ assert.ok(d.champion)
+ const f=finance(d.ledger,d.teams,d.settings.fee)
+ assert.equal(f.net,222000)
+ assert.equal(f.balances.reduce((v,t)=>v+t[2],0),36000)
+})

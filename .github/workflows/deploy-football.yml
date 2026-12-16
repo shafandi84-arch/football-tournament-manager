@@ -30,7 +30,12 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: '94a863779404baf21f426c6694af5f66'
         run: npx --yes wrangler@4 deploy --config wrangler.toml --var RELEASE:$GITHUB_SHA --keep-vars
       - name: Verify production database
-        run: curl --fail --retry 5 --retry-delay 3 https://football-tournament-api.shafandi84.workers.dev/ | jq -e --arg sha "$GITHUB_SHA" '.commit == $sha and .status == "online" and .database == "connected"'
+        run: |
+          for attempt in {1..8}; do
+            if curl -fsS "https://football-tournament-api.shafandi84.workers.dev/?release=$GITHUB_SHA" | jq -e --arg sha "$GITHUB_SHA" '.commit == $sha and .status == "online" and .database == "connected"'; then exit 0; fi
+            sleep 4
+          done
+          exit 1
 
       - name: Check self-hosted Excel and licence
         working-directory: v2

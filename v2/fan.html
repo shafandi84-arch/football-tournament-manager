@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fan Zone · Football Tournament Pro</title><link rel="stylesheet" href="pro.css"><main><header id="hero">Loading…</header><nav></nav><div id="feed"></div><footer><button id="screen">Full screen</button><button id="share">Copy link</button><label>Refresh (s)<input id="interval" min="30" max="600" type="number" value="90"></label><a href="registration.html">Staff login</a></footer></main>
+<script type="module">
+import {demo} from './demo.mjs'
+import {esc,brand,grid,fixtures,ranking,nameOf} from './view.mjs'
+const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),id=q.get('id'),tv=q.has('tv'),nav=document.querySelector('nav')
+let d,index=0,next=0,filter=''
+const tabs=['Matchday','Standings','Knockout','Scorers','Teams','Information']
+function show(){
+ const {teams,settings:s,matches:all,tables,champion}=d
+ const name=t=>nameOf(teams,t)
+ $('hero').innerHTML=brand(s)+'<small>'+(id?'FAN ZONE':'DEMO • FICTIONAL')+' / '+esc(d.category)+'</small><h1>'+esc(d.name)+'</h1><b>'+esc(s.sponsor)+'</b> · '+esc(s.venue)+'<p>'+esc(s.news)+'</p>'+(champion?'<strong>★ Champion · '+esc(name(champion))+'</strong>':'')
+ nav.innerHTML=tabs.map((n,i)=>'<button class="'+(i===index?'active':'')+'">'+n+'</button>').join('')
+ Array.from(nav.children).forEach((b,i)=>b.onclick=()=>{index=i;filter='';show()})
+ const matches=all.filter(m=>!filter||[m.a,m.b].includes(filter)).sort((a,b)=>a.time-b.time)
+ const list=xs=>fixtures(xs,teams)
+ const date=t=>new Date(t+28800000).toISOString().slice(0,10)
+ const leaders=d.leaders||[]
+ if(!d.leaders){
+  for(const e of all.flatMap(m=>m.events).filter(e=>e.type==='goal')){
+   let r=leaders.find(x=>x.team===e.team&&x.jersey===e.jersey)
+   if(!r)leaders.push(r={team:e.team,jersey:e.jersey,goals:0})
+   r.goals++
+  }
+  leaders.sort((a,b)=>b.goals-a.goals)
+ }
+ const feed=$('feed')
+ if(index===0)feed.innerHTML='<section><h2>Live</h2>'+list(matches.filter(m=>['first','half','second'].includes(m.status)))+'<h2>Today · MYT</h2>'+list(matches.filter(m=>date(m.time)===date(Date.now())))+'<h2>Upcoming</h2>'+list(matches.filter(m=>['scheduled','postponed'].includes(m.status)))+'<h2>Results</h2>'+list(matches.filter(m=>m.status==='approved').reverse().slice(0,tv?5:500))+'</section>'
+ if(index===1)feed.innerHTML=ranking(tables,teams)
+ if(index===2||index===4){
+  feed.innerHTML='<section><label>Team<select id="filter"></select></label>'+list(matches.filter(m=>index===4||m.round))+'</section>'
+  $('filter').replaceChildren(new Option('All',''),...teams.map(t=>new Option(t.name,t.id)));$('filter').value=filter;$('filter').onchange=e=>{filter=e.target.value;show()}
+ }
+ if(index===3)feed.innerHTML='<section>'+grid(['Team','No.','Goals'],leaders.map(r=>[name(r.team),r.jersey,r.goals]))+'</section>'
+ if(index===5)feed.innerHTML='<section><h2>Rules</h2>'+esc(s.rules)+'<p>'+esc(s.contact)+'</p></section>'
+}
+async function refresh(){
+ try{
+ if(!id)d=demo()
+ else{const r=await fetch('https://football-tournament-api.shafandi84.workers.dev/public/'+encodeURIComponent(id));if(!r.ok)throw Error();d=await r.json()}
+ show()
+ }catch{d=null;$('hero').textContent='Tournament unavailable';$('feed').replaceChildren();nav.replaceChildren()}
+ next=Date.now()+1000*Math.min(600,Math.max(30,+$('interval').value||90))
+}
+$('screen').onclick=()=>document.documentElement.requestFullscreen()
+$('share').onclick=async()=>{await navigator.clipboard.writeText(location.href);$('share').textContent='Copied'}
+$('interval').onchange=()=>next=Date.now()+1000*Math.max(30,+$('interval').value||90)
+await refresh()
+setInterval(()=>{if(document.hidden)return;if(tv&&d){index=(index+1)%tabs.length;filter='';show()}if(id&&Date.now()>=next){next=Infinity;refresh()}},15000)
+</script></html>

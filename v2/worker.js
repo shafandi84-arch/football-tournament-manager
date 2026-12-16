@@ -11,7 +11,7 @@ export default {async fetch(req,env){
 try{
 const path=new URL(req.url).pathname;
 if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
-if(req.method==="GET"&&["/xlsx.full.min.js","/SheetJS-LICENSE.txt"].includes(path))return env.ASSETS.fetch(req);
+if(req.method==="GET"&&["/qrcode.js","/xlsx.full.min.js","/SheetJS-LICENSE.txt"].includes(path))return env.ASSETS.fetch(req);
 if(path==="/"&&req.method==="GET"){await env.DB.prepare("SELECT 1 AS ok").first();return reply({status:"online",application:"Football Tournament Pro",version:"3.0",commit:env.RELEASE,database:"connected"});}
 const db=env.DB;
 await db.batch([
