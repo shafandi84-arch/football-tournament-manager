@@ -1,3 +1,7 @@
+# Commercial Release V1.0 · Acceptance in progress
+
+Run [34](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49942222787) VERIFIED ef90843a0b88631ff82127af5284a7bca79abac8. PASS 8/8 including long-label A4 validation in BM and EN, all media formats and sixteen distinct certificates per language. Physical venue and customer acceptance NOT TESTED. Founder inactive. RM0 additional spend. Next verify the complete event and role-specific access in a single fixture.
+
 # Football Tournament Pro · Release register
 
 **Pilot deployed. Commercial acceptance remains open.** Work resumed at a67c77e39c44b5b7396803bd64b383efa395e92a after Worker #25. Additional spending RM0. Founder configuration remains inactive, with no agreed dates entered. [Operator and handover guide](HANDOVER.md).
