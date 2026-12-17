@@ -130,3 +130,13 @@ input,select,label,form,.scroll{min-width:0;max-width:100%}
  #hero{overflow:visible;break-inside:auto}
  .scroll{overflow-x:visible!important}
 }
+
+.notices{padding:1rem 0;color:#b9cede}
+summary{cursor:pointer}
+.crest{display:inline-grid;float:right;text-align:center;background:var(--accent);color:#10263a;font-weight:900;line-height:1.1;padding:10px 12px 17px;clip-path:polygon(0 0,100% 0,95% 75%,50% 100%,5% 75%);margin-left:8px}
+.phase{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
+.spot,.bracket{border-left:4px solid var(--accent)}
+.spot h3,.bracket h2{color:var(--accent)}
+.sales form button,.sales #app section form,.sales #app section:has(#import),.sales form[data-action=event],.sales form[data-action=award],.sales form[data-action=reverse],.sales form[data-action=payment],.stadium .notices{display:none}
+.sales :disabled{opacity:1;color:inherit}
+@media print{.phase,.notices,.crest{display:none!important}}

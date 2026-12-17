@@ -25,7 +25,35 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  return route.fulfill({path:(file.endsWith('.js')?'vendor/':'')+file,contentType:file.endsWith('html')?'text/html':file.endsWith('css')?'text/css':'text/javascript'})
  }
  await p.route('**/*',isolate)
- await p.goto(host+'registration.html?demo')
+ const traffic=[]
+ const watch=r=>{if(/\/(admin|public)\//.test(r.url())||r.method()!=='GET')traffic.push(r.method())}
+ p.on('request',watch)
+ for(const width of [360,820,1366]){
+  await p.setViewportSize({width,height:850})
+  for(const path of ['registration.html?demo','fan.html?demo&id=ignored']){
+   await p.goto(host+path)
+   await p.waitForSelector('#demoPhase')
+   const staff=path.startsWith('registration')
+   assert.equal(await p.locator('nav button').count(),staff?13:6)
+   assert.equal(await p.locator('.notices a').count(),2)
+   for(const lang of ['en','ms']){
+    if(lang==='ms')await p.click('#lang')
+    for(let i=0;i<(staff?13:6);i++){
+     await p.locator('nav button').nth(i).click()
+     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),[width,path,lang,i].join(' '))
+     const visible=await p.locator('body').innerText()
+     assert.doesNotMatch(visible,/Nothing here yet|Belum ada rekod|Log keluar \/|Sign in \/|Akaun \/|Teams \/|Players \//)
+     if(staff&&i===0)assert.match(visible,/240/)
+     if(!staff&&i===2)assert.equal(await p.locator('.bracket').count(),4)
+    }
+   }
+  }
+ }
+ p.off('request',watch)
+ assert.deepEqual(traffic,[])
+ console.log('PASS fictional demo only, 13 modules and six fan tabs in both languages at 360, 820 and 1366px, no API requests')
+ await p.setViewportSize({width:390,height:844})
+ await p.goto(host+'registration.html?demo&phase=final')
  await p.locator('#desk strong').filter({hasText:/^Kestrel Juniors$/}).waitFor()
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await p.click('#lang')
@@ -195,7 +223,7 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  console.log('PASS three isolated Chrome sessions, two simultaneous pitches, stale same-match update rejected')
  await p.goto(host+'fan.html?demo')
  await p.getByText('Knockout',{exact:true}).click()
- assert.equal(await p.locator('tbody tr').count(),7)
+ assert.equal(await p.locator('tbody tr').count(),16)
  await p.getByRole('button',{name:'Teams',exact:true}).click()
  await p.selectOption('#filter','t0')
  assert.equal(await p.locator('article tbody tr').count(),1)

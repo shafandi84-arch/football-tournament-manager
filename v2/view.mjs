@@ -1,10 +1,10 @@
 import {tr} from './language.mjs'
 const malay=()=>globalThis.document?.documentElement.lang==='ms'
 export const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
-export const grid=(heads,rows)=>rows.length?'<div class="scroll"><table><thead><tr>'+heads.map(h=>'<th>'+esc(tr(h))+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':(malay()?'<p>Belum ada rekod</p>':'<p>Nothing here yet</p>')
+export const grid=(heads,rows)=>rows.length?'<div class="scroll"><table><thead><tr>'+heads.map(h=>'<th>'+esc(tr(h))+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p>'+tr(heads.includes('Goals')?'No goals recorded':heads.includes('Stage')?'No matches in this view':heads.includes('Event')?'No events recorded':heads.includes('Jersey')?'Select a team or register players':heads.includes('Amount')?'No transactions recorded':heads.includes('Actor')?'No activity recorded':heads.includes('Tournament')?'No tournaments registered':'No teams approved')+'</p>'
 export const nameOf=(teams,id)=>teams.find(t=>t.id===id)?.name||'—'
 export const when=t=>new Date(t).toLocaleString(malay()?'ms-MY':'en-MY',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})
-export const stage=m=>(m.cup?m.cup+' · ':'')+(m.third?tr('3rd'):m.round?'KO '+m.round:String.fromCharCode(65+m.g))
+export const stage=m=>(m.cup?m.cup+' · ':'')+(m.third?tr('3rd'):m.cup&&m.demoStage?tr(m.demoStage):m.round?'KO '+m.round:String.fromCharCode(65+m.g))
 export const score=m=>m.x==null?(malay()?'lwn':'vs'):m.x+' – '+m.y+(m.walk?' WO':m.x===m.y&&m.round&&m.pa!==m.pb?' ('+m.pa+'–'+m.pb+')':'')
 export const fixtureRows=(matches,teams)=>matches.map(m=>[stage(m),when(m.time),m.pitch,nameOf(teams,m.a),score(m),nameOf(teams,m.b),tr(m.status)])
 export const fixtures=(matches,teams)=>grid(['Stage','MYT','Pitch','Home','Score','Away','Status'],fixtureRows(matches,teams))
@@ -24,6 +24,7 @@ export function palette(s){
 export function brand(s){
  const {panel,accent}=palette(s)
  for(const [k,v] of [['--accent',accent],['--panel',panel]])document.documentElement.style.setProperty(k,/^#[0-9a-f]{6}$/i.test(v)?v:'')
+ if(s.demoCrest)return '<span class="crest" aria-hidden="true">★<br>GFC</span>'
  return [s.logo,s.organizer,s.banner,s.partner].filter(v=>/^https:\/\//.test(v)).map(v=>'<img referrerpolicy="no-referrer" class="event-logo" alt="'+esc(tr('Event branding'))+'" src="'+esc(v)+'">').join('')
 }
 export function finance(ledger,teams,fee){

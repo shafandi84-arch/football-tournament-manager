@@ -23,7 +23,7 @@ test('Print acceptance in BM and EN with maximum-length fictional names',async()
   const file=new URL(route.request().url()).pathname.split('/').pop()
   if(file==='demo.mjs')return route.fulfill({contentType:'text/javascript',body:fixture.replace('export function demo','function seed')+`
 export function demo(ms){
- const d=seed(ms)
+ const d=seed(ms,true);d.focus=0
  const name=(mark,len=120)=>'Akademi Sukan Élite '+ 'W'.repeat(len-mark.length-20)+mark
  d.name=name('TOURLAST')
  d.category=name('AGELAST')
@@ -54,7 +54,7 @@ export function demo(ms){
  for(const lang of ['en','ms']){
   await page.goto(root+'registration.html?demo&lang='+lang)
   await page.waitForSelector('#desk strong')
-  for(const i of [0,1,2,3,4,5,6,7,8,9,10,11]){
+  for(const i of [0,1,2,3,4,5,6,7,8,9,10,11,12]){
    await page.click('nav [data-page="'+i+'"]')
    const width=await page.evaluate(()=>document.documentElement.scrollWidth)
    assert.ok(width<=390,'mobile overflow '+lang+' '+i+' width '+width)

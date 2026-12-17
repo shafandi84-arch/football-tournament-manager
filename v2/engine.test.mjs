@@ -34,10 +34,30 @@ test('walkover, correction, third place and referee restrictions',()=>{
 import {demo} from './demo.mjs'
 import {finance} from './view.mjs'
 test('fictional cup and RM ledger',()=>{
- const d=demo()
- assert.equal(d.players.length,144)
- assert.equal(d.matches.length,31)
- assert.ok(d.champion)
+ const d=demo(),end=demo(true,true)
+ assert.equal(d.players.length,240)
+ assert.equal(new Set(d.players.map(p=>p.name)).size,240)
+ assert.equal(d.matches.length,40)
+ assert.equal(d.tables.length,4)
+ assert.equal(d.matches.filter(m=>m.status==='approved').length,32)
+ assert.equal(d.matches.filter(m=>m.status==='scheduled').length,4)
+ assert.equal(new Set(d.matches.filter(m=>m.status==='second'&&m.third).map(m=>m.pitch)).size,4)
+ assert.ok(!d.champion)
+ assert.deepEqual(Object.keys(end.winners),['Cup','Plate','Bowl','Shield'])
+ assert.equal(end.champion,'t0')
+ for(const snapshot of [d,end]){
+  assert.ok(snapshot.tables.flat().every(r=>r.p===3))
+  assert.ok(snapshot.teams.every(t=>snapshot.players.filter(p=>p.team_id===t.id).length===15))
+  for(const [i,m] of snapshot.matches.entries()){
+   assert.equal(m.ref,'r'+m.pitch)
+   assert.ok(snapshot.refs.some(r=>r.id===m.ref))
+   for(const e of m.events)assert.ok(snapshot.players.some(p=>p.id===e.player&&p.jersey===e.jersey&&p.team_id===e.team))
+   for(const [team,n] of [[m.a,m.x],[m.b,m.y]])assert.equal(m.events.filter(e=>e.team===team&&e.type==='goal').length,n??0)
+   if(i<36)assert.deepEqual(m.events,d.matches[i].events)
+  }
+  for(const k of ['yellow','red','assist'])assert.ok(snapshot.matches.some(m=>m.events.some(e=>e.type===k)))
+  assert.equal(snapshot.leaders.reduce((n,r)=>n+r.goals,0),snapshot.matches.reduce((n,m)=>n+(m.x||0)+(m.y||0),0))
+ }
  const f=finance(d.ledger,d.teams,d.settings.fee)
  assert.equal(f.net,222000)
  assert.equal(f.balances.reduce((v,t)=>v+t[2],0),36000)
