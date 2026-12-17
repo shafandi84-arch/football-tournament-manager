@@ -15,5 +15,5 @@ grep -qi 'MIT license' vendor/qrcode.js
 
 mkdir -p vendor/app
 cp registration.html vendor/app/index.html
-cp dashboard.mjs view.mjs demo.mjs engine.mjs fan.html pro.css vendor/app/
+cp language.mjs dashboard.mjs view.mjs demo.mjs engine.mjs fan.html pro.css vendor/app/
 cp ../QR-LICENSE.txt vendor/app/

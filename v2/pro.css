@@ -93,3 +93,40 @@ img{max-height:80px;max-width:100%;margin-right:14px}.cert{text-align:center;bor
  .stadium:fullscreen footer{display:none}
  .stadium nav button.active{color:#071622}
 }
+
+/* Long names must wrap in the actual print box, even without spaces. */
+header,article,section,#desk,td,th,summary,small,strong,b{overflow-wrap:anywhere;min-width:0}
+input,select,label,form,.scroll{min-width:0;max-width:100%}
+@page{size:A4 portrait;margin:12mm}
+@media print{
+ html,body,main,#app,#desk,section,article,.scroll{width:100%;max-width:none;height:auto;overflow:visible!important;min-width:0}
+ #brand:not([hidden]){display:block;padding:0;margin:0 0 4mm;border:0}
+ body:has(#certificatePrint) #brand{display:none}
+ #brand::after,footer,main>a,#app>input,#app>select,#desk>label,progress,#timer,#previewStatus,#loginLang{display:none!important}
+ body{font-size:10pt;line-height:1.32}
+ .grid{display:block}
+ article,section{padding:2mm;margin:2mm 0}
+ table,.grid table{table-layout:fixed;width:100%;font-size:9pt}
+ td,th,.grid table td,.grid table th{white-space:normal;overflow-wrap:anywhere;padding:1.5mm 1mm;font-size:9pt}
+ thead{display:table-header-group}
+ tr,#roster article,.grid article:has(strong){break-inside:avoid}
+ #desk[data-page="3"] table th:nth-child(4),#desk[data-page="3"] table th:nth-child(6){width:22%}
+ #desk[data-page="3"] table th:nth-child(3){width:9%}
+ #desk[data-page="3"]>p{display:none}
+ #desk[data-page="9"] table:has(th:nth-child(6)) th:first-child{width:6%}
+ #desk[data-page="9"] table:has(th:nth-child(6)) th:nth-child(3),#desk[data-page="9"] table:has(th:nth-child(6)) th:nth-child(4){width:25%}
+ #certificatePrint>.cert{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3mm;height:auto;min-height:220mm;overflow:visible!important;padding:8mm;line-height:1.18}
+ #certificatePrint>.cert>*{margin:0;max-width:100%;overflow-wrap:anywhere}
+ #certificatePrint>.cert small{letter-spacing:0;font-size:11pt}
+ #certificatePrint>.cert h1,#certificatePrint>.cert h2{font-size:17pt}
+ #certificatePrint>.cert p{font-size:10pt}
+ #certificatePrint>.cert .event-logo{height:11mm;max-width:38mm;object-fit:contain}
+ #certificatePrint>.cert .event-logo[hidden]{display:none!important}
+}
+
+@media print{
+ body:has(#preview) #brand,body:has(#preview) #desk>h2{display:none!important}
+ #desk:has(#preview) canvas{width:170mm;height:170mm}
+ #hero{overflow:visible;break-inside:auto}
+ .scroll{overflow-x:visible!important}
+}

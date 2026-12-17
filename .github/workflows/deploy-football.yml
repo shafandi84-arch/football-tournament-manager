@@ -22,7 +22,8 @@ jobs:
         run: |
           bash prepare-vendor.sh
           npm install --no-save --no-package-lock miniflare@4 playwright-core@1.51.1 pdf-lib@1.17.1
-          node --test functional.test.mjs engine.test.mjs browser.test.mjs
+          python -m pip install --quiet pypdf==5.4.0
+          node --test functional.test.mjs engine.test.mjs browser.test.mjs print.test.mjs
       - name: Deploy only football Worker
         working-directory: v2
         env:

@@ -202,7 +202,7 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
  await p.click('#lang')
  await p.getByRole('button',{name:'Kedudukan',exact:true}).click()
  assert.equal(await p.locator('article tbody tr').count(),16)
- assert.equal(await p.locator('footer a').getAttribute('href'),'https://football-tournament-api.shafandi84.workers.dev/app/')
+ assert.equal(await p.locator('footer a').getAttribute('href'),'https://football-tournament-api.shafandi84.workers.dev/app/?lang=ms')
  console.log('PASS Malay fan standings and staff route')
  await p.setViewportSize({width:820,height:1180})
  await p.goto(host+'registration.html?demo')
