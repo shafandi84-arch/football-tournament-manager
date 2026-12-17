@@ -1,13 +1,13 @@
 # Football Tournament Pro | Operator guide
 
-Pilot build. Keep personal and customer data out of the demonstration. The demo is fictional and resets on reload.
+V1.0 · [Customer handbooks, onboarding, venue and acceptance forms](release/v1.0/README.md). Keep personal and customer data out of the demonstration. The demo is fictional and resets on reload.
 
 | Audience | Entry |
 |---|---|
-| Original interactive demo | https://shafandi84-arch.github.io/football-tournament-manager/ |
+| Demo entry and separate original simulator | https://shafandi84-arch.github.io/football-tournament-manager/ |
 | Public cup | https://football-tournament-api.shafandi84.workers.dev/app/fan?demo |
 | Stadium | https://football-tournament-api.shafandi84.workers.dev/app/fan?demo&tv=1 |
-| Read-only organizer demonstration | https://football-tournament-api.shafandi84.workers.dev/app/?demo |
+| Read-only demonstration of all 13 modules | https://football-tournament-api.shafandi84.workers.dev/app/?demo |
 | Organizer, registration and referee | https://football-tournament-api.shafandi84.workers.dev/app/ |
 
 The shared sign-in routes by account role. Never send an administrator key to a customer. Keep privileged sessions on trusted devices. Use Sign out to invalidate the current session. Do not embed credentials or personal data in links. Pages is for demonstration. Use the Worker for staff and customer operations.
@@ -48,6 +48,6 @@ Changes under v2 on main trigger deploy-football.yml. It builds pinned SheetJS a
 
 [Workers Free](https://developers.cloudflare.com/workers/platform/limits/) lists 100,000 requests per day and 10 ms CPU per HTTP request. [D1 Free](https://developers.cloudflare.com/d1/platform/pricing/) lists 5 million rows read and 100,000 rows written per day with 5 GB total storage. Administration shows current operations document usage. Where D1 returns rows-read metadata, the estimator uses the measured cost of the same three reads as a public refresh. It projects an eight-hour window at 90-second intervals. For 25 continuously active screens this is about 8,000 reads of the public endpoint. Other requests, assets and other projects using the account consume additional capacity. Check Cloudflare dashboard analytics before events. These are platform quotas, not reserved capacity. At a 90-second interval a visible fan tab requests roughly 40 refreshes per hour. Actual CPU and D1 usage per tournament vary. No production load tests. [GitHub Pages restrictions](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) apply.
 
-## Pilot limitations
+## Operating limits
 
-The isolated import tests cover 1,000 fictional players. They do not prove production throughput. Scheduling is capped at 32 approved teams and 16 pitches. Operations use one revision-checked document per tournament capped below 350,000 JS characters. Large events require capacity review. No automatic migration from the original browser-only demo. Use separate tournament records for independent divisions. Suspension decisions remain manual. The official must reconcile goals and events. The interface has partial BM coverage. Finance and awards require manual review. Tests do not establish that every interaction, access boundary or device is production ready. See PROJECT_STATUS.md before onboarding.
+The isolated import tests cover 1,000 fictional players. They do not prove production throughput. Scheduling is capped at 32 approved teams and 16 pitches. Operations use one revision-checked document per tournament capped below 350,000 JS characters. Large events require capacity review. No automatic migration from the original browser-only demo. Use separate tournament records for independent divisions. Suspension decisions remain manual. The official must reconcile goals and events. Select English or Bahasa Melayu. Team names, event names, sponsor names, competition identifiers and user-entered text remain as supplied. Import column names are fixed. Finance and awards require manual review. Tests do not establish that every interaction, access boundary or device is production ready. See PROJECT_STATUS.md before onboarding.

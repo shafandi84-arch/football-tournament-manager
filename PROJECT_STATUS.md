@@ -1,3 +1,47 @@
+# Football Tournament Pro V1.0 · 17 December 2026
+
+**Deployed and digitally verified. Physical venue testing and customer acceptance remain pending.** Additional spend RM0. Coach Azizi's Founder Licence remains disabled with no tournament or expiry assigned. No customer account, licence or record was changed by this release.
+
+[Worker #37](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49943840873) and [Pages #48](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49943838934) passed for [759d499b9ee737df67bd31902cb9af116fc8ed41](https://github.com/shafandi84-arch/football-tournament-manager/commit/759d499b9ee737df67bd31902cb9af116fc8ed41). The subsequent package and register commit is documentation only. The Worker continues to report the deployed SHA.
+
+[Demo](https://football-tournament-api.shafandi84.workers.dev/app/?demo) · [Final results](https://football-tournament-api.shafandi84.workers.dev/app/?demo&phase=final) · [Staff](https://football-tournament-api.shafandi84.workers.dev/app/) · [Release package](release/v1.0/README.md) · [Operating limits and recovery](HANDOVER.md)
+
+## Phase position
+
+Phases 1–6 remain deployed. Phase 7 passed nine automated test groups including role-specific Chrome sessions and isolated D1 workflows. Phase 8 delivered both handbooks, onboarding steps and unsigned venue and customer forms. Next conduct the physical rehearsal and obtain the customer's independent decision. Keep unconfirmed licences disabled.
+
+- The commercial demo builds 16 teams, 240 unique players, 4 groups, 4 pitches and 40 matches in memory. Matchday shows 32 results, 4 live third-place matches and 4 scheduled finals. Final results show four winners. Fee receipts RM2,520 plus RM500 sponsorship less RM800 expenses give RM2,220 net. RM360 remains due.
+- Chrome visited all 13 staff modules and six fan tabs in both languages at 360, 820 and 1366 px. No data API traffic occurred during the isolated walkthrough. Separate PDF tests checked long names, all eight poster formats and 16 individual participation pages per language. Fixture and roster tests verified event ownership and goal totals.
+- A separate end-to-end isolated acceptance event used 16 teams, 144 players, 31 referee submissions and approvals, one champion, RM2,580 net and zero outstanding. The ranked-cup D1 drill covered 40 fixtures. No live customer login, load test or production restore was performed.
+- Live read-only checks verified release SHA, database connection, hosted assets, both licence notices, the demo switch, the 240-player count, champion, all 13 navigation entries, media preview, public standings and Malay stadium display. Device widths are emulated. The acceptance forms remain unsigned.
+
+## Module integration
+
+| Module | Frontend | Backend | Test evidence | Outstanding acceptance |
+|---|---|---|---|---|
+| Overview | DEPLOYED | DEPLOYED | PASS 360, 390, 820, 1280 and 1366px layout checks | Accessibility review |
+| Tournament | DEPLOYED | DEPLOYED | PASS creation, configuration and archive | Separate records per division |
+| Registration | DEPLOYED | DEPLOYED | PASS 1,000 XLSX rows, quoted CSV, duplicate and mixed batch rollback | Real organizer rehearsal |
+| Scheduling | DEPLOYED | DEPLOYED | PASS 392 synthetic draws and 32,500 fixtures plus byes and ranked cups | Confirm venue-specific rules |
+| Match centre | DEPLOYED | DEPLOYED | PASS scoped referee, shootout, walkover, correction, standings | PASS two pitches and stale same-match protection in three Chrome sessions. Real venue NOT TESTED |
+| Players | DEPLOYED | DEPLOYED | PASS eligibility and scoring events | Manual suspension decisions and print review |
+| Fan zone | DEPLOYED | DEPLOYED | PASS privacy, publication states, team filters | Review free text before publishing |
+| Stadium | DEPLOYED | DEPLOYED | PASS simulated rotation and cadence | Full-day physical display NOT TESTED |
+| Media | DEPLOYED | DEPLOYED | PASS 8 distinct downloads and preview parity | Review customer content fit |
+| Finance | DEPLOYED | DEPLOYED | PASS signed correction, duplicate guard, CSV and XLSX | Manual receipt reconciliation |
+| Awards | DEPLOYED | DEPLOYED | PASS A4 PDF page counts and award writes | Physical print NOT TESTED |
+| Branding | DEPLOYED | DEPLOYED | PASS mock HTTPS logo, missing asset and contrast fallback | Actual customer logo host NOT TESTED |
+| Administration | DEPLOYED | DEPLOYED | PASS licences, account suspension, snapshot restore, 13-table clone and usage estimates | Account-wide quotas monitored in Cloudflare |
+
+## Measured capacity and boundaries
+
+The isolated ranked fixture reported 11,136 characters out of a 350,000-character operations limit and 18–19 D1 rows for the public batch. At that measured rate, 25 visible screens refreshing every 90 seconds for eight hours would use approximately 8,000 endpoint reads and 144,000–152,000 rows, excluding other requests. This is an estimate. Deployment capacity is not guaranteed. Use the actual event’s Admin estimator and the Cloudflare account dashboard. No production rollback was performed. The recovery drill tested logical reconstruction of the application schema, indexes and rows, session invalidation, foreign keys, account and roster isolation. It did not exercise Cloudflare Time Travel.
+
+
+## Archived checkpoints
+
+Earlier open items below describe previous builds. Use the V1.0 status above for current decisions.
+
 # Commercial Release V1.0 · Acceptance in progress
 
 Run [34](https://github.com/shafandi84-arch/football-tournament-manager/actions/runs/49942222787) VERIFIED ef90843a0b88631ff82127af5284a7bca79abac8. PASS 8/8 including long-label A4 validation in BM and EN, all media formats and sixteen distinct certificates per language. Physical venue and customer acceptance NOT TESTED. Founder inactive. RM0 additional spend. Next verify the complete event and role-specific access in a single fixture.
@@ -20,28 +64,6 @@ Run [34](https://github.com/shafandi84-arch/football-tournament-manager/actions/
 6. UI — DEPLOYED. Desktop, tablet and mobile checks passed. BM includes staff navigation, registration, media and public tables. Some prompts, validation messages and technical terms remain in English.
 7. Quality assurance — IN PROGRESS. Hosted deployment checks and isolated automation recorded below. No production load tests or authenticated production test data.
 8. Demo and handover — IN PROGRESS. Fictional Under-12 cup, staff demo, fan and TV views and manuals delivered. Physical venue assessment and customer-specific branding remain unverified.
-
-## Module integration
-
-| Module | Frontend | Backend | Test evidence | Outstanding acceptance |
-|---|---|---|---|---|
-| Overview | DEPLOYED | DEPLOYED | PASS 390, 820 and 1280px layout checks | Accessibility review |
-| Tournament | DEPLOYED | DEPLOYED | PASS creation, configuration and archive | Separate records per division |
-| Registration | DEPLOYED | DEPLOYED | PASS 1,000 XLSX rows, quoted CSV, duplicate and mixed batch rollback | Real organizer rehearsal |
-| Scheduling | DEPLOYED | DEPLOYED | PASS 392 synthetic draws and 32,500 fixtures plus byes and ranked cups | Confirm venue-specific rules |
-| Match centre | DEPLOYED | DEPLOYED | PASS scoped referee, shootout, walkover, correction, standings | PASS two pitches and stale same-match protection in three Chrome sessions. Real venue NOT TESTED |
-| Players | DEPLOYED | DEPLOYED | PASS eligibility and scoring events | Manual suspension decisions and print review |
-| Fan zone | DEPLOYED | DEPLOYED | PASS privacy, publication states, team filters | Review free text before publishing |
-| Stadium | DEPLOYED | DEPLOYED | PASS simulated rotation and cadence | Full-day physical display NOT TESTED |
-| Media | DEPLOYED | DEPLOYED | PASS 8 distinct downloads and preview parity | Review customer content fit |
-| Finance | DEPLOYED | DEPLOYED | PASS signed correction, duplicate guard, CSV and XLSX | Manual receipt reconciliation |
-| Awards | DEPLOYED | DEPLOYED | PASS A4 PDF page counts and award writes | Physical print NOT TESTED |
-| Branding | DEPLOYED | DEPLOYED | PASS mock HTTPS logo, missing asset and contrast fallback | Actual customer logo host NOT TESTED |
-| Administration | DEPLOYED | DEPLOYED | PASS licences, account suspension, snapshot restore, 13-table clone and usage estimates | Account-wide quotas monitored in Cloudflare |
-
-## Measured capacity and boundaries
-
-The isolated ranked fixture reported 11,136 characters out of a 350,000-character operations limit and 18–19 D1 rows for the public batch. At that measured rate, 25 visible screens refreshing every 90 seconds for eight hours would use approximately 8,000 endpoint reads and 144,000–152,000 rows, excluding other requests. This is an estimate. Deployment capacity is not guaranteed. Use the actual event’s Admin estimator and the Cloudflare account dashboard. No production rollback was performed. The recovery drill tested logical reconstruction of the application schema, indexes and rows, session invalidation, foreign keys, account and roster isolation. It did not exercise Cloudflare Time Travel.
 
 ## Next unfinished work
 
