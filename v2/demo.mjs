@@ -29,12 +29,12 @@ export function demo(ms=false,final=false){
   function event(team,jersey,type,minute){
    const player=team+'p'+(jersey-1)
    m.events.push({team,player,jersey,type,minute})
-   if(type==='red')profiles[player].suspended=true
+   if(type==='red')Object.assign(profiles[player],{suspended:true,eligible:false})
   }
   for(const team of [m.a,m.b])for(let j=1;j<=11;j++)event(team,j,'lineup',0)
   for(let k=0;k<x+y;k++){
    const team=k<x?m.a:m.b
-   event(team,k===0||k===x?9:10+k%2,'goal',2+3*k)
+   event(team,k===0||k===x||team==='t0'&&k===1?9:10+k%2,'goal',2+3*k)
    event(team,6+k%2,'assist',2+3*k)
   }
   if(i%3===0)event(m.b,2+i%4,'yellow',12)

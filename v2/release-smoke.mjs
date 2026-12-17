@@ -11,7 +11,7 @@ try{
  page.setDefaultTimeout(12000)
  await page.route('**/*',route=>{
   const r=route.request(),u=new URL(r.url())
-  const allowed=u.origin===host&&(u.pathname.startsWith('/app/')||['/xlsx.full.min.js','/qrcode.js'].includes(u.pathname))
+  const allowed=u.origin===host&&(u.pathname.startsWith('/app/')||['/xlsx.full.min.js','/qrcode.js','/SheetJS-LICENSE.txt'].includes(u.pathname))
   return r.method()==='GET'&&allowed?route.continue():route.abort()
  })
  await page.goto(host+'/app/')
@@ -19,6 +19,10 @@ try{
  await page.goto(host+'/app/?demo')
  await page.locator('#desk strong').filter({hasText:'240'}).waitFor()
  assert.equal(await page.locator('nav [data-page]').count(),13)
+ assert.deepEqual(await page.evaluate(async()=>Promise.all([...document.querySelectorAll('.notices a')].map(async a=>{
+  const response=await fetch(a.href)
+  return response.ok&&/license|licence/i.test(await response.text())
+ }))),[true,true])
  await page.click('#demoPhase')
  await page.locator('#desk strong').filter({hasText:'Kestrel Juniors'}).waitFor()
  await page.click('[data-page="8"]')

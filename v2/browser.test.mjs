@@ -44,6 +44,8 @@ test('mobile dashboard, language, downloads and isolated staff login',async()=>{
      const visible=await p.locator('body').innerText()
      assert.doesNotMatch(visible,/Nothing here yet|Belum ada rekod|Log keluar \/|Sign in \/|Akaun \/|Teams \/|Players \//)
      if(staff&&i===0)assert.match(visible,/240/)
+     if(lang==='ms')assert.doesNotMatch(visible,/\b(?:Announcement|Expenses|Ranked cups|Fixtures|Referee|Sponsor|Live|Finalists|Upcoming|Players|Match centre|Team statistics|Approval|Approved|Teams|Accounts|Show final results|Top scorers|Red cards|Yellow cards|Open Source Licences)\b/)
+     if(staff&&i===9)for(const amount of ['2520.00','360.00','500.00','3020.00','800.00','2220.00'])assert.ok(visible.includes('RM '+amount))
      if(!staff&&i===2)assert.equal(await p.locator('.bracket').count(),4)
     }
    }

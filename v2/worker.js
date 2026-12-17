@@ -20,7 +20,7 @@ if(req.method==='GET'&&path.startsWith('/app/')){
  return response
 }
 if(req.method==="GET"&&["/qrcode.js","/xlsx.full.min.js","/SheetJS-LICENSE.txt"].includes(path))return env.ASSETS.fetch(req);
-if(path==="/"&&req.method==="GET"){await env.DB.prepare("SELECT 1 AS ok").first();return reply({status:"online",application:"Football Tournament Pro",version:"3.0",commit:env.RELEASE,database:"connected"});}
+if(path==="/"&&req.method==="GET"){await env.DB.prepare("SELECT 1 AS ok").first();return reply({status:"online",application:"Football Tournament Pro",version:"3.0",release:"1.0",commit:env.RELEASE,database:"connected"});}
 const db=env.DB;
 const pub=path.match(/^\/public\/([a-zA-Z0-9-]+)$/)
 if(pub&&req.method==='GET'){
